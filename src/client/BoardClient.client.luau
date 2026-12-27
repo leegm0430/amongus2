@@ -122,7 +122,7 @@ for i, kind in Config.UpgradeOrder do
 end
 
 local pickRow = makeRow(shopGui, shopFace, 62 + #Config.UpgradeOrder * 127, 118, function()
-	ReplicatedStorage.OpenPickaxeShop:Fire()
+	ReplicatedStorage.OpenPickaxeShop:Fire("Gear")
 end)
 
 ---------------------------------------------------------------- 광부
@@ -295,7 +295,7 @@ function refresh()
 	end
 
 	local pick = Config.Pickaxes[math.max(1, get("Pickaxe"))]
-	show(pickRow, `⛏️ {pick.name}`, `힘 +{pick.power} · 속도 {math.floor(pick.speed * 100 + 0.5)}%`, nil, "상점 열기")
+	show(pickRow, `⛏️ [{Config.PickGrades[pick.grade].name}] {pick.name}`, `힘 +{pick.power} · 속도 {math.floor(pick.speed * 100 + 0.5)}%`, nil, "곡괭이 보기")
 	pickRow.button.BackgroundColor3 = rgb(196, 120, 44)
 	pickRow.button.TextSize = 28
 	pickRow.name.TextSize = 30
@@ -319,11 +319,15 @@ function refresh()
 	local working, income, total, kinds = 0, 0, 0, 0
 	for id in Config.Miners do
 		working += get("E" .. id)
-		income += get("E" .. id) * Config.minerPay(layer, id)
 		total += get("M" .. id)
 		kinds += get("M" .. id) > 0 and 1 or 0
 	end
-	show(bagRow, `일하는 광부  {working}/{have}명`, working > 0 and `한 바퀴에 +{Config.format(income)}` or "뽑기에서 광부를 영입하세요 👈", nil, "🎒 가방 열기")
+	for slot = 1, Config.MaxSlots do
+		if get("Slot" .. slot) > 0 then
+			income += Config.minerPay(layer, get("Slot" .. slot), get("Gear" .. slot))
+		end
+	end
+	show(bagRow, `일하는 광부  {working}/{have}명`, working > 0 and `한 바퀴에 {Config.format(income)}원어치` or "뽑기에서 광부를 영입하세요 👈", nil, "🎒 가방 열기")
 	bagRow.button.BackgroundColor3 = rgb(64, 124, 206)
 	bagRow.button.TextSize = 28
 

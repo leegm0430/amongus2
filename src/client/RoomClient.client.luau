@@ -101,7 +101,7 @@ local function relabel(prompt, label)
 end
 
 ---------------------------------------------------------------- 문과 리셋 버튼
-local doors, shops = {}, {}
+local doors, shops, stores = {}, {}, {}
 for layer = 1, #Config.Layers do
 	local room = mine:WaitForChild("Room" .. layer)
 	for side, name in { D = "Afk", J = "Job" } do
@@ -128,6 +128,11 @@ for layer = 1, #Config.Layers do
 		remotes.Field:FireServer("Sell", layer)
 	end)
 	shops[layer].Enabled = false
+	stores[layer] = newPrompt(world, Map.shop(layer) + V(-1.5, 6.6, -1.5), "📦 보관함으로 보내기", 0.35, 12, function()
+		remotes.Field:FireServer("Store", layer)
+	end)
+	stores[layer].KeyboardKeyCode, stores[layer].GamepadKeyCode = Enum.KeyCode.R, Enum.KeyCode.ButtonY
+	stores[layer].Enabled = false
 end
 local function updateDoors()
 	for _, door in doors do
@@ -150,17 +155,21 @@ local function updateDoors()
 	end
 end
 
----------------------------------------------------------------- 광물 창고
+---------------------------------------------------------------- 보관함
 local depot = plot:WaitForChild("Depot"):WaitForChild("Base")
-local stockPrompt, stockSpot = newPrompt(world, depot.Position + V(0, 3.5, 0), "", 0.35, 18, function()
-	remotes.Hire:FireServer("SellStock")
+local stockPrompt, stockSpot = newPrompt(world, depot.Position + V(0, 3.5, 0), "📦 보관함 열기", 0, 18, function()
+	ReplicatedStorage.OpenPickaxeShop:Fire("Store")
 end)
-stockPrompt.Enabled = false
+local depositPrompt = newPrompt(world, depot.Position + V(0, 6, 0), "🎒 가방 광물 넣기", 0.35, 18, function()
+	remotes.Forge:FireServer("Deposit")
+end)
+depositPrompt.KeyboardKeyCode, depositPrompt.GamepadKeyCode = Enum.KeyCode.R, Enum.KeyCode.ButtonY
+depositPrompt.Enabled = false
 local stockTag = Instance.new("BillboardGui")
 stockTag.Name = "StockTag"
 stockTag.Adornee = stockSpot
 stockTag.Size = UDim2.fromScale(11, 2.8)
-stockTag.StudsOffsetWorldSpace = V(0, 4.5, 0)
+stockTag.StudsOffsetWorldSpace = V(0, 6.2, 0)
 stockTag.MaxDistance = 130
 stockTag.LightInfluence = 0
 stockTag.ResetOnSpawn = false
@@ -205,9 +214,7 @@ for i, info in Config.JobUpgrades do
 	rows[i] = { name = name, change = change, button = button }
 end
 local function describe(info, level)
-	if info.key == "JStock" then
-		return Config.StockSize + info.step * level .. "상자"
-	elseif info.key == "JPick" then
+	if info.key == "JPick" then
 		return tostring(Config.PickupRange + info.step * level)
 	end
 	return string.format("%d%%", math.floor(100 * (1 + info.step * level) + 0.5))
@@ -240,18 +247,19 @@ local function refresh()
 		prompt.Enabled = get("BagCount") > 0
 		prompt.ActionText = `💰 {Config.format(math.floor(get("BagValue") * (1 + get("BuffMoney"))))}원에 모두 판매`
 	end
+	for _, prompt in stores do
+		prompt.Enabled = get("BagCount") > 0
+	end
+	depositPrompt.Enabled = get("BagCount") > 0
 	coinText.Text = `🎫 알바 코인  {Config.format(get("Coin"))}`
 	coinBox.Visible = get("Coin") > 0 or get("J1") == 1
-	local count, size = get("StockCount"), Config.StockSize + Config.StockStep * get("JStock")
-	local value = math.floor(get("Stock") * (1 + get("BuffMoney")))
-	stockTitle.Text = `📦 광물 창고  {count}/{size}`
-	stockTitle.TextColor3 = count >= size and rgb(255, 130, 120) or CREAM
-	stockValue.Text = count > 0 and `💰 {Config.format(value)}` or "광부가 캔 광물이 쌓여요"
-	stockTag.Enabled = plot:GetAttribute("HireOpen") == true
-	stockPrompt.Enabled = count > 0
-	if count > 0 then
-		stockPrompt.ActionText = "📦 모두 판매"
+	local count, value = 0, 0
+	for _, id in Config.OreOrder do
+		count += get("Ore" .. id)
+		value += get("Ore" .. id) * Config.Ores[id].value
 	end
+	stockTitle.Text = `📦 보관함  {Config.format(count)}개`
+	stockValue.Text = count > 0 and `💰 {Config.format(math.floor(value * (1 + get("BuffMoney"))))}원어치` or "광물을 모아 재련에 써요"
 	boardTitle.Text = `🎫 알바 강화소   코인 {Config.format(get("Coin"))}`
 	for i, info in Config.JobUpgrades do
 		local row, level = rows[i], get(info.key)
@@ -313,7 +321,7 @@ local function carryGame(options)
 		make("Source", V(6, 3, 6), V(-10, 1.5, -13), options.sourceColor, options.sourceMaterial)
 		for i, offset in options.targets do
 			local base = make("Target", V(5, 1.4, 5), offset + V(0, 0.7, 0), options.targetColor, M.Metal)
-			local glow = make("Glow", V(4, 0.3, 4), offset + V(0, 1.5, 0), options.glow, M.Neon)
+			local glow = make("Glow", V(4, 0.3, 4), offset + V(0, 1.5, 0), options.glow:Lerp(Color3.new(), 0.3), M.Neon)
 			local p = prompt(offset + V(0, 3, 0), options.dropText, 0, 7, function()
 				if held and live == i then
 					held:Destroy()
@@ -508,7 +516,7 @@ function Games.Lamp(_, make, prompt, done)
 	return function()
 		for _, lamp in lamps do
 			lamp.prompt.Enabled = not lamp.on
-			lamp.light.Color = lamp.on and rgb(255, 214, 140) or rgb(46, 44, 56)
+			lamp.light.Color = lamp.on and rgb(214, 168, 100) or rgb(46, 44, 56)
 			lamp.light.Material = lamp.on and M.Neon or M.SmoothPlastic
 		end
 		hint(`꺼진 랜턴을 모두 켜 주세요  (남은 {left}개)`)
@@ -581,8 +589,8 @@ end
 function Games.Balance(c, make, _, done)
 	local core = make("Core", V(7, 7, 7), V(0, 7, 0), rgb(255, 170, 70), M.Neon, Enum.PartType.Ball)
 	make("Ring", V(1, 9, 9), V(0, 0.5, 0), rgb(82, 88, 106), M.Metal, Enum.PartType.Cylinder).CFrame *= CFrame.Angles(0, 0, math.pi / 2)
-	make("Cold", V(8, 0.4, 8), V(-13, 0.2, 6), rgb(90, 180, 255), M.Neon)
-	make("Hot", V(8, 0.4, 8), V(13, 0.2, 6), rgb(255, 110, 60), M.Neon)
+	make("Cold", V(8, 0.4, 8), V(-13, 0.2, 6), rgb(60, 124, 184), M.Neon)
+	make("Hot", V(8, 0.4, 8), V(13, 0.2, 6), rgb(188, 82, 48), M.Neon)
 	local value, drift, good, nextDrift = 0.5, 0.05, 0, 0
 	return function(dt)
 		local root = rootPart()
@@ -600,7 +608,7 @@ function Games.Balance(c, make, _, done)
 		value = math.clamp(value + (drift + push) * dt, 0, 1)
 		local fine = math.abs(value - 0.5) < 0.17
 		good = fine and good + dt or math.max(0, good - dt * 1.5)
-		core.Color = fine and rgb(150, 240, 150) or value > 0.5 and rgb(255, 90, 50) or rgb(90, 170, 255)
+		core.Color = fine and rgb(92, 176, 96) or value > 0.5 and rgb(196, 70, 40) or rgb(64, 126, 196)
 		zone.Position, zone.Size = UDim2.fromScale(0.33, 0), UDim2.fromScale(0.34, 1)
 		marker.Position = UDim2.new(value, 0, 0, -4)
 		hint(`발판을 밟아 초록 구역을 지켜 주세요  ({string.format("%.1f", math.min(6, good))}/6초)`, true)

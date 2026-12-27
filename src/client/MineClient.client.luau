@@ -290,18 +290,65 @@ local function swing(humanoid)
 end
 
 ---------------------------------------------------------------- 빠져나온 광물: 떨어지는 순간 부스러기와 은은한 빛
+-- 빛은 가까운 광물 몇 개만 켜고 서서히 밝아졌다 어두워진다. 많이 쌓일수록 하나하나는 약해져서 눈부시지 않다
+local glows = {} -- [PointLight] = 목표 밝기
+local GLOW_COUNT = 12
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		local eye = workspace.CurrentCamera.CFrame.Position
+		local list = {}
+		for light in glows do
+			local body = light.Parent
+			if not body or not body:IsDescendantOf(workspace) then
+				glows[light] = nil
+			else
+				table.insert(list, { light = light, far = (body.Position - eye).Magnitude })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.far < b.far
+		end)
+		local count = math.min(#list, GLOW_COUNT)
+		for i, one in list do
+			glows[one.light] = i <= GLOW_COUNT and one.far < 90 and 1.3 / (1 + count * 0.12) or 0
+		end
+	end
+end)
+RunService.PreRender:Connect(function(dt)
+	local a = 1 - math.exp(-4 * dt)
+	for light, goal in glows do
+		light.Brightness += (goal - light.Brightness) * a
+		light.Enabled = light.Brightness > 0.01
+	end
+end)
+
 local function watchOre(model)
 	local function onLoose()
 		local body = model.PrimaryPart
 		if not body or not model.Parent then
 			return
 		end
-		local color = Config.Ores[model.Name].color
+		local ore = Config.Ores[model.Name]
+		local color = ore.color
 		local glow = Instance.new("PointLight")
 		glow.Color = color:Lerp(WHITE, 0.3)
-		glow.Range = 9
-		glow.Brightness = 1
+		glow.Range = ore.shine and 10 or 7
+		glow.Brightness = 0
 		glow.Parent = body
+		glows[glow] = 0
+		if ore.shine then
+			local spark = Instance.new("ParticleEmitter")
+			spark.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			spark.Color = ColorSequence.new(color:Lerp(WHITE, 0.45))
+			spark.LightEmission = 0.6
+			spark.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.45), NumberSequenceKeypoint.new(1, 0) })
+			spark.Lifetime = NumberRange.new(0.7, 1.2)
+			spark.Speed = NumberRange.new(0.3, 1.2)
+			spark.SpreadAngle = Vector2.new(180, 180)
+			spark.Rate = 2.5
+			spark.Parent = body
+		end
 		debris(body.Position, color, 5, 0.6)
 	end
 	if model:GetAttribute("Loose") then

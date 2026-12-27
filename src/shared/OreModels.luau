@@ -46,6 +46,12 @@ local function makeOre(id, frame)
 	for i = 1, 4 do
 		local turn = CFrame.Angles(0, i * 1.6 + random:NextNumber(), 0) * CFrame.Angles(random:NextNumber(0.5, 1.3), 0, 0)
 		local shard = piece(Vector3.new(random:NextNumber(0.9, 1.3), random:NextNumber(1.5, 2.2), random:NextNumber(0.9, 1.3)), turn * CFrame.new(0, 0.7, 0), i % 2 == 0 and "WedgePart" or i == 1 and "CornerWedgePart" or nil)
+		-- 귀한 광물은 어느 쪽에서 봐도 조각이 빛난다. 밝기를 번갈아 줘서 각이 살아 보인다
+		if ore.shine then
+			shard.Material = Enum.Material.Neon
+			local dim = id == "Silver" and 0.25 or 0 -- 은은 거의 흰색이라 더 낮춘다
+			shard.Color = ore.color:Lerp(Color3.new(), (i % 2 == 0 and 0.45 or 0.28) + dim)
+		end
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0 = model.PrimaryPart
 		weld.Part1 = shard

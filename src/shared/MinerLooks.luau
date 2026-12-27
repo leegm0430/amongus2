@@ -1,5 +1,6 @@
 -- 광부 30명의 생김새. 일하는 광부, 뽑기 무대, 가방과 도감 화면이 모두 이 모양을 쓴다.
 local Config = require(script.Parent:WaitForChild("MineConfig"))
+local PickaxeLooks = require(script.Parent:WaitForChild("PickaxeLooks"))
 local Looks = {}
 
 local V, C, rgb, M = Vector3.new, CFrame.new, Color3.fromRGB, Enum.Material
@@ -52,6 +53,7 @@ local SPECS = {
 }
 
 local cache = {}
+local PICK_AT = 12 -- list에서 기본 곡괭이 두 조각이 시작되는 번호
 -- { limb, size, pivot, offset, color, material, transparency }
 function Looks.list(id)
 	if cache[id] then
@@ -61,7 +63,7 @@ function Looks.list(id)
 	local list = {}
 	local scale = s.scale or 1
 	local plain = s.metal and M.Metal or M.SmoothPlastic
-	local shine = s.glow and M.Neon or M.SmoothPlastic
+	local shine = s.glow and M.SmoothPlastic or M.SmoothPlastic
 	local function add(limb, size, offset, color, material, transparency)
 		table.insert(list, { limb, size * scale, PIVOT[limb] * scale, C(offset.Position * scale) * offset.Rotation, color, material or plain, transparency or 0 })
 	end
@@ -81,13 +83,13 @@ function Looks.list(id)
 	-- 곡괭이: 날은 등급 색
 	local grade = Config.Miners[id].grade
 	add("RightArm", V(0.25, 0.25, 3), C(0, -1.8, -1), rgb(116, 78, 46), M.Wood)
-	add("RightArm", V(0.35, 2.4, 0.4), C(0, -1.8, -2.4), Config.Grades[grade].color, grade >= 5 and M.Neon or M.Metal)
+	add("RightArm", V(0.35, 2.4, 0.4), C(0, -1.8, -2.4), Config.Grades[grade].color, grade >= 5 and M.SmoothPlastic or M.Metal)
 
 	local hat, h = s.hat, s.hatColor
 	if hat == "helmet" then
 		add("Torso", V(1.6, 0.2, 1.8), C(0, 3.2, -0.06), h)
 		add("Torso", V(1.3, 0.55, 1.35), C(0, 3.5, 0), h)
-		add("Torso", V(0.45, 0.4, 0.25), C(0, 3.5, -0.75), rgb(255, 236, 190), M.Neon)
+		add("Torso", V(0.45, 0.4, 0.25), C(0, 3.5, -0.75), rgb(214, 186, 130), M.Neon)
 	elseif hat == "cap" then
 		add("Torso", V(1.3, 0.45, 1.3), C(0, 3.35, 0), h)
 		add("Torso", V(1.1, 0.12, 0.8), C(0, 3.2, -0.95), h)
@@ -116,7 +118,7 @@ function Looks.list(id)
 		add("Torso", V(1.3, 0.6, 1.3), C(0, 3.55, 0), h, M.Fabric)
 		add("Torso", V(0.9, 0.6, 0.9), C(0, 4.1, 0.08), h, M.Fabric)
 		add("Torso", V(0.5, 0.7, 0.5), C(0, 4.65, 0.22) * CFrame.Angles(0.3, 0, 0), h, M.Fabric)
-		add("Torso", V(1.34, 0.18, 1.34), C(0, 3.4, 0), rgb(255, 214, 90), M.Neon)
+		add("Torso", V(1.34, 0.18, 1.34), C(0, 3.4, 0), rgb(214, 170, 60), M.Neon)
 	elseif hat == "turban" then
 		add("Torso", V(1.5, 0.4, 1.5), C(0, 3.3, 0), h, M.Fabric)
 		add("Torso", V(1.25, 0.4, 1.25), C(0, 3.65, 0) * CFrame.Angles(0, 0.4, 0), h, M.Fabric)
@@ -126,11 +128,11 @@ function Looks.list(id)
 		add("Torso", V(1.2, 0.6, 1.4), C(0, 3.55, 0.1), h, M.Fabric)
 		add("Torso", V(0.4, 0.4, 0.1), C(0, 3.55, -0.74), BONE)
 	elseif hat == "crown" then
-		add("Torso", V(1.35, 0.35, 1.35), C(0, 3.3, 0), h, shine == M.Neon and shine or M.Metal)
+		add("Torso", V(1.35, 0.35, 1.35), C(0, 3.3, 0), h, M.Metal)
 		for i = 0, 3 do
 			local turn = CFrame.Angles(0, i * math.pi / 2, 0)
-			add("Torso", V(0.3, 0.5, 0.2), turn * C(0, 3.65, -0.58), h, shine == M.Neon and shine or M.Metal)
-			add("Torso", V(0.28, 0.35, 0.28), turn * C(0.55, 3.6, -0.55), h, shine == M.Neon and shine or M.Metal)
+			add("Torso", V(0.3, 0.5, 0.2), turn * C(0, 3.65, -0.58), h, M.Metal)
+			add("Torso", V(0.28, 0.35, 0.28), turn * C(0.55, 3.6, -0.55), h, M.Metal)
 		end
 	elseif hat == "halo" then
 		for i = 0, 3 do
@@ -140,12 +142,12 @@ function Looks.list(id)
 	elseif hat == "antenna" then
 		add("Torso", V(1.3, 0.25, 1.3), C(0, 3.3, 0), h, M.Metal)
 		add("Torso", V(0.14, 0.8, 0.14), C(0, 3.8, 0), STEEL, M.Metal)
-		add("Torso", V(0.36, 0.36, 0.36), C(0, 4.3, 0), rgb(255, 80, 80), M.Neon)
+		add("Torso", V(0.36, 0.36, 0.36), C(0, 4.3, 0), rgb(230, 70, 70), M.Neon)
 	elseif hat == "dome" or hat == "bubble" then
 		add("Torso", V(1.75, 0.3, 1.75), C(0, 1.98, 0), h, M.Metal)
 		add("Torso", V(1.65, 1.6, 1.65), C(0, 2.85, 0), hat == "dome" and h or rgb(170, 220, 255), hat == "dome" and M.Metal or M.Glass, hat == "bubble" and 0.6 or 0)
 		if hat == "dome" then
-			add("Torso", V(1.05, 0.9, 0.12), C(0, 2.85, -0.84), rgb(120, 220, 255), M.Neon)
+			add("Torso", V(1.05, 0.9, 0.12), C(0, 2.85, -0.84), rgb(120, 220, 255), M.SmoothPlastic)
 		else
 			add("Torso", V(1.7, 0.2, 1.7), C(0, 3.7, 0), h)
 		end
@@ -199,6 +201,24 @@ function Looks.list(id)
 	return list
 end
 
+-- 재련한 곡괭이를 받은 광부는 그 곡괭이를 든다
+local function armed(id, gear)
+	local list = Looks.list(id)
+	if not gear or gear == 0 or not Config.Pickaxes[gear] then
+		return list
+	end
+	list = table.clone(list)
+	table.remove(list, PICK_AT)
+	table.remove(list, PICK_AT)
+	local scale = SPECS[id].scale or 1
+	local grip = C(0, -1.8, -1) * CFrame.Angles(math.rad(-90), 0, 0)
+	for _, piece in PickaxeLooks.pieces(gear) do
+		local at = grip * piece[2]
+		table.insert(list, { "RightArm", piece[1] * scale, PIVOT.RightArm * scale, C(at.Position * scale) * at.Rotation, piece[3], piece[4], 0 })
+	end
+	return list
+end
+
 -- pose(limb)가 돌려주는 회전을 관절에 적용한 위치들
 function Looks.frames(list, base, pose, out)
 	out = out or {}
@@ -209,8 +229,8 @@ function Looks.frames(list, base, pose, out)
 	return out
 end
 
-function Looks.make(id)
-	local list, model, parts = Looks.list(id), Instance.new("Model"), {}
+function Looks.make(id, gear)
+	local list, model, parts = armed(id, gear), Instance.new("Model"), {}
 	model.Name = "MinerBody"
 	for i, info in list do
 		local p = Instance.new("Part")
@@ -245,14 +265,14 @@ function Looks.tag(model, head, id)
 end
 
 -- 화면에 넣는 모습. 아직 없는 광부는 검은 그림자로만 보인다.
-function Looks.portrait(id, hidden)
+function Looks.portrait(id, hidden, gear)
 	local view = Instance.new("ViewportFrame")
 	view.BackgroundTransparency = 1
 	view.Ambient = Color3.fromRGB(170, 170, 180)
 	view.LightColor = Color3.fromRGB(255, 250, 240)
 	view.LightDirection = Vector3.new(-1, -1.5, 2)
 	view.ImageColor3 = hidden and Color3.new() or Color3.new(1, 1, 1)
-	local model, parts, list = Looks.make(id)
+	local model, parts, list = Looks.make(id, gear)
 	for i, frame in Looks.frames(list, CFrame.identity, function(limb)
 		return limb == "RightArm" and CFrame.Angles(0.9, 0, 0.12) or limb == "LeftArm" and CFrame.Angles(0, 0, -0.15) or nil
 	end) do

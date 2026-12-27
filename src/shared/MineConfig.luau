@@ -21,7 +21,7 @@ Config.Ores = {
 	Ruby = { name = "루비", value = 3000, color = rgb(230, 30, 70), shine = true },
 	Amethyst = { name = "자수정", value = 7500, color = rgb(176, 84, 255), shine = true },
 	Fossil = { name = "화석", value = 0, color = rgb(236, 224, 196), shine = true },
-	Star = { name = "별의 조각", value = 19000, color = rgb(255, 232, 130), shine = true },
+	Star = { name = "별의 조각", value = 19000, color = rgb(246, 210, 104), shine = true },
 }
 
 -- need: 이 층을 한 번에 시원하게 캐는 힘(내 힘 + 곡괭이 힘). 모자라면 좁고 약하게 파인다.
@@ -33,52 +33,162 @@ Config.Layers = {
 	{ name = "화강암층", ground = "화강암", material = Enum.Material.Rock, color = rgb(98, 96, 106), need = 33, xp = 7, ores = { { "Iron", 0.25 }, { "Silver", 0.75 } } },
 	{ name = "현무암층", ground = "현무암", material = Enum.Material.Basalt, color = rgb(66, 56, 90), need = 43, xp = 12, ores = { { "Silver", 0.25 }, { "Gold", 0.75 } } },
 	{ name = "수정층", ground = "수정암", material = Enum.Material.Glacier, color = rgb(120, 196, 232), need = 53, xp = 20, ores = { { "Gold", 0.3 }, { "Diamond", 0.7 } } },
-	{ name = "용암층", ground = "굳은 용암", material = Enum.Material.CrackedLava, color = rgb(232, 84, 34), need = 63, xp = 34, ores = { { "Diamond", 0.25 }, { "Ruby", 0.75 } } },
+	{ name = "용암층", ground = "굳은 용암", material = Enum.Material.CrackedLava, color = rgb(190, 82, 48), need = 63, xp = 34, ores = { { "Diamond", 0.25 }, { "Ruby", 0.75 } } },
 	{ name = "흑요석층", ground = "흑요석", material = Enum.Material.Ice, color = rgb(78, 52, 124), need = 74, xp = 58, ores = { { "Ruby", 0.25 }, { "Amethyst", 0.75 } } },
-	{ name = "지구핵", ground = "핵 결정", material = Enum.Material.Salt, color = rgb(196, 122, 48), need = 86, xp = 100, ores = { { "Amethyst", 0.3 }, { "Star", 0.7 } } },
+	{ name = "지구핵", ground = "핵 결정", material = Enum.Material.Salt, color = rgb(164, 112, 68), need = 86, xp = 100, ores = { { "Amethyst", 0.3 }, { "Star", 0.7 } } },
 }
 
 -- 층마다 흙벽 앞에서 한 번 내는 해금 값. 첫 층은 처음부터 열려 있다
 Config.LayerCosts = { 0, 400, 2500, 14000, 65000, 300000, 1300000, 6500000, 28000000 }
 
--- 곡괭이 30종. tier: 캘 수 있는 가장 깊은 층, power: 더해지는 힘, speed: 공격 속도(1이 기본)
-Config.Pickaxes = {
-	{ name = "나무 곡괭이", tier = 1, cost = 0, color = rgb(160, 116, 72), gem = rgb(120, 200, 90) },
-	{ name = "참나무 곡괭이", tier = 1, cost = 60, color = rgb(124, 82, 46), gem = rgb(230, 190, 120) },
-	{ name = "뼈 곡괭이", tier = 1, cost = 150, color = rgb(236, 228, 206), gem = rgb(190, 60, 60) },
-	{ name = "돌 곡괭이", tier = 2, cost = 300, color = rgb(140, 144, 154), gem = rgb(90, 96, 110) },
-	{ name = "부싯돌 곡괭이", tier = 2, cost = 600, color = rgb(74, 78, 88), gem = rgb(255, 150, 60) },
-	{ name = "청동 곡괭이", tier = 2, cost = 1100, color = rgb(176, 122, 66), gem = rgb(90, 190, 160) },
-	{ name = "구리 곡괭이", tier = 3, cost = 1800, color = rgb(232, 124, 66), gem = rgb(120, 220, 190) },
-	{ name = "철 곡괭이", tier = 3, cost = 3200, color = rgb(206, 208, 216), gem = rgb(120, 130, 150) },
-	{ name = "강철 곡괭이", tier = 3, cost = 5500, color = rgb(128, 146, 176), gem = rgb(255, 214, 90) },
-	{ name = "은 곡괭이", tier = 4, cost = 10000, color = rgb(226, 238, 255), gem = rgb(110, 170, 255) },
-	{ name = "백금 곡괭이", tier = 4, cost = 17000, color = rgb(214, 226, 220), gem = rgb(120, 255, 190) },
-	{ name = "티타늄 곡괭이", tier = 4, cost = 29000, color = rgb(120, 130, 142), gem = rgb(255, 90, 70) },
-	{ name = "금 곡괭이", tier = 5, cost = 50000, color = rgb(255, 176, 32), gem = rgb(255, 70, 80) },
-	{ name = "호박 곡괭이", tier = 5, cost = 85000, color = rgb(236, 130, 24), gem = rgb(255, 224, 120) },
-	{ name = "장미금 곡괭이", tier = 5, cost = 140000, color = rgb(240, 160, 146), gem = rgb(255, 110, 170) },
-	{ name = "다이아 곡괭이", tier = 6, cost = 230000, color = rgb(80, 220, 255), gem = rgb(255, 255, 255) },
-	{ name = "사파이어 곡괭이", tier = 6, cost = 380000, color = rgb(44, 96, 230), gem = rgb(150, 220, 255) },
-	{ name = "에메랄드 곡괭이", tier = 6, cost = 620000, color = rgb(34, 190, 104), gem = rgb(210, 255, 150) },
-	{ name = "루비 곡괭이", tier = 7, cost = 1000000, color = rgb(230, 30, 70), gem = rgb(255, 170, 190) },
-	{ name = "용암 곡괭이", tier = 7, cost = 1600000, color = rgb(92, 44, 36), gem = rgb(255, 110, 20) },
-	{ name = "화염 곡괭이", tier = 7, cost = 2500000, color = rgb(255, 120, 30), gem = rgb(255, 236, 110) },
-	{ name = "불사조 곡괭이", tier = 7, cost = 3800000, color = rgb(255, 72, 40), gem = rgb(255, 206, 60) },
-	{ name = "자수정 곡괭이", tier = 8, cost = 5500000, color = rgb(176, 84, 255), gem = rgb(240, 190, 255) },
-	{ name = "흑요석 곡괭이", tier = 8, cost = 8000000, color = rgb(44, 32, 70), gem = rgb(170, 90, 255) },
-	{ name = "그림자 곡괭이", tier = 8, cost = 12000000, color = rgb(24, 22, 34), gem = rgb(255, 50, 110) },
-	{ name = "번개 곡괭이", tier = 8, cost = 17000000, color = rgb(60, 76, 150), gem = rgb(255, 244, 90) },
-	{ name = "별의 곡괭이", tier = 9, cost = 24000000, color = rgb(255, 240, 170), gem = rgb(255, 210, 80) },
-	{ name = "은하 곡괭이", tier = 9, cost = 40000000, color = rgb(70, 50, 170), gem = rgb(120, 230, 255) },
-	{ name = "지구핵 곡괭이", tier = 9, cost = 70000000, color = rgb(214, 110, 40), gem = rgb(255, 250, 200) },
-	{ name = "태초의 곡괭이", tier = 9, cost = 120000000, color = rgb(250, 250, 255), gem = rgb(120, 255, 240) },
-}
-for i, info in Config.Pickaxes do
-	info.power = (i - 1) * 2
-	info.speed = 1 + (i - 1) * 0.055
+-- 재련 재료. 낮은 등급부터 1~9
+Config.OreOrder = { "Coal", "Copper", "Iron", "Silver", "Gold", "Diamond", "Ruby", "Amethyst", "Star" }
+Config.OreRank = {}
+for rank, id in Config.OreOrder do
+	Config.OreRank[id] = rank
 end
--- 그 층을 캘 수 있는 가장 싼 곡괭이
+
+-- 곡괭이 등급. 등급 번호만큼 깊은 층까지 캘 수 있다(9등급부터는 모든 층)
+Config.PickGrades = {
+	{ name = "일반", color = rgb(196, 202, 212), power = 0 },
+	{ name = "고급", color = rgb(104, 214, 112), power = 6 },
+	{ name = "희귀", color = rgb(84, 164, 255), power = 12 },
+	{ name = "영웅", color = rgb(188, 110, 255), power = 18 },
+	{ name = "전설", color = rgb(255, 190, 48), power = 24 },
+	{ name = "신화", color = rgb(255, 82, 100), power = 30 },
+	{ name = "초월", color = rgb(255, 128, 40), power = 36 },
+	{ name = "천상", color = rgb(120, 236, 255), power = 44 },
+	{ name = "우주", color = rgb(255, 120, 230), power = 52 },
+	{ name = "절대", color = rgb(255, 250, 190), power = 62 },
+}
+-- 같은 등급 안의 여섯 종류. power, speed: 더해지는 힘과 공격 속도, weight: 나올 비율
+Config.PickKinds = {
+	{ power = 0, speed = 0, weight = 30 }, { power = 0, speed = 0.12, weight = 22 }, { power = 3, speed = 0, weight = 18 },
+	{ power = 2, speed = 0.1, weight = 14 }, { power = 2, speed = 0.22, weight = 10 }, { power = 6, speed = 0.15, weight = 6 },
+}
+local PICKS = {
+	{ { "나무", rgb(160, 116, 72), rgb(120, 200, 90) }, { "대나무", rgb(150, 190, 84), rgb(230, 240, 160) }, { "참나무", rgb(124, 82, 46), rgb(230, 190, 120) }, { "뼈", rgb(236, 228, 206), rgb(190, 60, 60) }, { "사슴뿔", rgb(196, 160, 116), rgb(250, 236, 200) }, { "화석", rgb(206, 190, 158), rgb(120, 210, 200) } },
+	{ { "돌", rgb(140, 144, 154), rgb(90, 96, 110) }, { "조약돌", rgb(172, 178, 180), rgb(110, 180, 220) }, { "부싯돌", rgb(74, 78, 88), rgb(255, 150, 60) }, { "청동", rgb(176, 122, 66), rgb(90, 190, 160) }, { "황동", rgb(208, 170, 84), rgb(255, 240, 170) }, { "운철", rgb(92, 88, 100), rgb(255, 110, 70) } },
+	{ { "구리", rgb(232, 124, 66), rgb(120, 220, 190) }, { "주석", rgb(190, 200, 210), rgb(160, 230, 255) }, { "철", rgb(206, 208, 216), rgb(120, 130, 150) }, { "강철", rgb(128, 146, 176), rgb(255, 214, 90) }, { "톱니", rgb(150, 120, 84), rgb(255, 170, 60) }, { "다마스쿠스", rgb(98, 106, 124), rgb(130, 220, 255) } },
+	{ { "은", rgb(226, 238, 255), rgb(110, 170, 255) }, { "서리", rgb(176, 220, 244), rgb(240, 252, 255) }, { "백금", rgb(214, 226, 220), rgb(120, 255, 190) }, { "티타늄", rgb(120, 130, 142), rgb(255, 90, 70) }, { "월광", rgb(150, 160, 224), rgb(236, 236, 255) }, { "미스릴", rgb(110, 210, 214), rgb(200, 150, 255) } },
+	{ { "금", rgb(255, 176, 32), rgb(255, 70, 80) }, { "모래폭풍", rgb(222, 184, 116), rgb(255, 140, 60) }, { "호박", rgb(236, 130, 24), rgb(255, 224, 120) }, { "장미금", rgb(240, 160, 146), rgb(255, 110, 170) }, { "태양", rgb(255, 206, 60), rgb(255, 110, 30) }, { "황제의", rgb(214, 150, 40), rgb(170, 60, 220) } },
+	{ { "다이아", rgb(80, 220, 255), rgb(255, 255, 255) }, { "물결", rgb(60, 150, 236), rgb(150, 255, 240) }, { "사파이어", rgb(44, 96, 230), rgb(150, 220, 255) }, { "에메랄드", rgb(34, 190, 104), rgb(210, 255, 150) }, { "오로라", rgb(70, 220, 180), rgb(220, 120, 255) }, { "빙하", rgb(170, 226, 250), rgb(50, 120, 255) } },
+	{ { "루비", rgb(230, 30, 70), rgb(255, 170, 190) }, { "불꽃질주", rgb(255, 92, 30), rgb(255, 220, 90) }, { "용암", rgb(92, 44, 36), rgb(255, 110, 20) }, { "화염", rgb(255, 120, 30), rgb(255, 236, 110) }, { "용의", rgb(150, 28, 40), rgb(120, 255, 130) }, { "불사조", rgb(255, 72, 40), rgb(255, 206, 60) } },
+	{ { "자수정", rgb(176, 84, 255), rgb(240, 190, 255) }, { "바람", rgb(190, 240, 226), rgb(90, 220, 190) }, { "흑요석", rgb(44, 32, 70), rgb(170, 90, 255) }, { "그림자", rgb(24, 22, 34), rgb(255, 50, 110) }, { "천둥", rgb(80, 90, 116), rgb(110, 200, 255) }, { "번개", rgb(60, 76, 150), rgb(255, 244, 90) } },
+	{ { "별의", rgb(255, 240, 170), rgb(255, 210, 80) }, { "혜성", rgb(120, 180, 240), rgb(255, 255, 255) }, { "은하", rgb(70, 50, 170), rgb(120, 230, 255) }, { "지구핵", rgb(214, 110, 40), rgb(255, 250, 200) }, { "초신성", rgb(255, 130, 200), rgb(255, 240, 130) }, { "태초의", rgb(250, 250, 255), rgb(120, 255, 240) } },
+	{ { "시간의", rgb(214, 176, 90), rgb(90, 255, 220) }, { "차원", rgb(90, 40, 200), rgb(255, 90, 230) }, { "심연의", rgb(16, 20, 44), rgb(60, 130, 255) }, { "창조의", rgb(255, 255, 255), rgb(255, 200, 70) }, { "무한의", rgb(40, 220, 200), rgb(255, 80, 120) }, { "세계수", rgb(90, 170, 80), rgb(200, 255, 120) } },
+}
+-- id는 1~60: (등급 - 1) * 6 + 종류. tier: 캘 수 있는 가장 깊은 층
+Config.Pickaxes = {}
+for grade, list in PICKS do
+	for kind, info in list do
+		local power = Config.PickGrades[grade].power + Config.PickKinds[kind].power
+		table.insert(Config.Pickaxes, {
+			name = info[1] .. " 곡괭이", grade = grade, kind = kind, tier = math.min(grade, #Config.Layers), color = info[2], gem = info[3],
+			power = power, speed = math.floor((1 + power * 0.0275 + Config.PickKinds[kind].speed) * 100 + 0.5) / 100,
+		})
+	end
+end
+
+---------------------------------------------------------------- 재련
+Config.ForgeSlots = 5 -- 한 번에 넣는 광물 수
+Config.ForgeCosts = { 30, 220, 1200, 6000, 28000, 120000, 660000, 2800000, 8000000 } -- 광물 하나마다 드는 돈
+-- 광물 등급마다 나오는 곡괭이 등급의 확률(%)
+local RESULTS = {}
+for rank = 1, 7 do
+	RESULTS[rank] = { [rank] = 38, [rank + 1] = 52, [rank + 2] = 10 }
+end
+RESULTS[8] = { [8] = 38, [9] = 57, [10] = 5 }
+RESULTS[9] = { [9] = 85, [10] = 15 }
+
+function Config.forgeCost(ores, get)
+	local total = 0
+	for _, id in ores do
+		total += Config.ForgeCosts[Config.OreRank[id]]
+	end
+	return math.floor(total * (1 - 0.03 * (get("JStock") or 0)) + 0.5)
+end
+-- 곡괭이 등급별 확률(합계 100). 넣은 광물 등급의 평균으로 정한다
+function Config.forgeChances(ores)
+	local sum = 0
+	for _, id in ores do
+		sum += Config.OreRank[id]
+	end
+	local average = sum / #ores
+	local low = math.floor(average)
+	local part, chances = average - low, {}
+	for grade = 1, #Config.PickGrades do
+		local a, b = RESULTS[low][grade] or 0, RESULTS[math.min(9, low + 1)][grade] or 0
+		chances[grade] = a * (1 - part) + b * part
+	end
+	return chances
+end
+-- 여섯 종류의 확률(합계 100). 서로 다른 광물을 섞을수록 뒤쪽의 좋은 종류가 잘 나온다
+function Config.forgeKinds(ores)
+	local seen, count = {}, 0
+	for _, id in ores do
+		if not seen[id] then
+			seen[id] = true
+			count += 1
+		end
+	end
+	local weights, total = {}, 0
+	for kind, info in Config.PickKinds do
+		weights[kind] = info.weight * (1 + 0.1 * (count - 1)) ^ (kind - 1)
+		total += weights[kind]
+	end
+	for kind in weights do
+		weights[kind] *= 100 / total
+	end
+	return weights, count
+end
+-- 0~1 난수 두 개로 곡괭이 id를 고른다
+function Config.pickForge(ores, a, b)
+	local function choose(chances, value)
+		local last = 1
+		value *= 100
+		for i, chance in chances do
+			if chance > 0 then
+				last = i
+				if value < chance then
+					break
+				end
+				value -= chance
+			end
+		end
+		return last
+	end
+	local grade, kind = choose(Config.forgeChances(ores), a), choose((Config.forgeKinds(ores)), b)
+	return (grade - 1) * #Config.PickKinds + kind
+end
+-- 곡괭이를 받은 광부: 가져오는 광물 배수와 빠르기 배수
+function Config.gearBoost(id)
+	local info = Config.Pickaxes[id]
+	if not info then
+		return 1, 1
+	end
+	return 1.1 + info.power * 0.03, 1 + (info.speed - 1) * 0.25
+end
+-- 자동 배치에서 줄 세울 때 쓰는 값
+function Config.pickScore(id)
+	return Config.Pickaxes[id].power + Config.Pickaxes[id].speed * 12
+end
+-- 이 곡괭이를 쓰고 있는 사람 수(나와 광부). 하나는 한 명만 쓸 수 있다
+function Config.pickUsed(get, id)
+	local used = get("Pickaxe") == id and 1 or 0
+	for slot = 1, Config.MaxSlots do
+		used += get("Gear" .. slot) == id and 1 or 0
+	end
+	return used
+end
+-- 예전 상점 곡괭이 30종의 번호를 새 번호로
+Config.OldPickaxes = {}
+for tier, count in { 3, 3, 3, 3, 3, 3, 4, 4, 4 } do
+	for n = 1, count do
+		table.insert(Config.OldPickaxes, (tier - 1) * 6 + ({ 1, 3, 4, 6 })[n])
+	end
+end
+-- 그 층을 캘 수 있는 가장 낮은 등급의 첫 곡괭이
 function Config.firstPickaxe(tier)
 	for i, info in Config.Pickaxes do
 		if info.tier >= tier then
@@ -196,6 +306,8 @@ end
 function Config.minerSlots(level)
 	return level + 1
 end
+
+Config.MaxSlots = Config.minerSlots(#Config.MinerUpgrades.Slots.costs + 1)
 
 -- 등급별 확률(합계 100)
 function Config.gradeChances(luckLevel)
@@ -322,13 +434,14 @@ end
 
 -- 공용 광산까지 오가는 길이 길어서 한 번에 광물 두 개 값을 가져온다
 Config.MinerLoad = 2
-function Config.minerPay(layer, id)
+-- gear: 광부가 든 곡괭이 번호(없으면 0)
+function Config.minerPay(layer, id, gear)
 	local total = 0
 	for _, ore in Config.Layers[layer].ores do
 		local id, chance = ore[1], ore[2]
 		total += chance * Config.Ores[id].value
 	end
-	return math.floor(total * Config.MinerLoad * Config.Miners[id].power + 0.5)
+	return math.floor(total * Config.MinerLoad * Config.Miners[id].power * (Config.gearBoost(gear)) + 0.5)
 end
 
 -- 잠수 광산과 아르바이트 방의 문을 여는 값
@@ -350,7 +463,7 @@ Config.Jobs = {
 -- 알바 코인으로 사는 강화
 Config.JobUpgrades = {
 	{ key = "JPay", name = "알바 보수", icon = "🎫", cost = 20, growth = 1.6, max = 10, step = 0.1, percent = true },
-	{ key = "JStock", name = "광물 창고", icon = "📦", cost = 15, growth = 1.5, max = 10, step = 50, unit = "상자" },
+	{ key = "JStock", name = "재련 비용", icon = "⚒️", cost = 15, growth = 1.5, max = 10, step = -0.03, percent = true },
 	{ key = "JLab", name = "연구 시간", icon = "🔬", cost = 30, growth = 1.6, max = 10, step = -0.04, percent = true },
 	{ key = "JFossil", name = "화석 확률", icon = "🦴", cost = 40, growth = 1.65, max = 10, step = 0.1, percent = true },
 	{ key = "JPick", name = "줍는 범위", icon = "🧲", cost = 15, growth = 1.5, max = 8, step = 1.5 },
@@ -358,9 +471,6 @@ Config.JobUpgrades = {
 function Config.jobCost(info, level)
 	return level < info.max and math.floor(info.cost * info.growth ^ level + 0.5) or nil
 end
-Config.StockSize = 100 -- 강화 한 단계에 +StockStep.
-Config.StockStep = 50 -- 광물 창고에 쌓이는 상자 수(광부가 한 번 다녀오면 한 상자)
-
 -- 다른 사람의 뽑기에서 나온 광부를 살 때 내는 로벅스 상품. 등급 순서.
 -- Creator Hub에서 개발자 상품을 만들고 그 번호를 id에 넣으면 켜진다. 0이면 준비 중. robux는 화면에 보여 줄 가격이다.
 Config.StealProducts = {

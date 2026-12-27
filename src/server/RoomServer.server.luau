@@ -57,7 +57,7 @@ function actions.Door(player, value)
 		local ready = Config.canDig(function(name)
 			return player:GetAttribute(name)
 		end, layer)
-		notice(player, ready and `⛏️ {Config.Layers[layer].name} 해금! 이제 캘 수 있어요` or `⛏️ {Config.Layers[layer].name} 해금! 캐려면 {Config.subject(Config.Pickaxes[Config.firstPickaxe(layer)].name)} 필요해요`, "Good")
+		notice(player, ready and `⛏️ {Config.Layers[layer].name} 해금! 이제 캘 수 있어요` or `⛏️ {Config.Layers[layer].name} 해금! 캐려면 {Config.PickGrades[layer].name} 등급 이상의 곡괭이가 필요해요`, "Good")
 		return
 	end
 	notice(player, side == "D" and `💤 {Config.Layers[layer].name} 잠수 광산이 열렸어요!` or `🎫 '{Config.Jobs[layer].name}' 아르바이트가 열렸어요!`, "Good")

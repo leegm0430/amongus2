@@ -18,9 +18,21 @@ PlayerData.Defaults = {
 }
 -- D층/J층: 잠수 광산과 아르바이트 문을 열었는지, Coin: 알바 코인, Stock: 창고에 쌓인 값, StockCount: 상자 수
 -- S등급: 결제했지만 광부를 받지 못했을 때 쌓이는 영입권
--- Pickaxe: 들고 있는 곡괭이 번호, PickOwned: 산 곡괭이(비트로 저장), U층: 층 해금
-PlayerData.Defaults.PickOwned = 1
-PlayerData.Defaults.Coin, PlayerData.Defaults.Stock, PlayerData.Defaults.StockCount = 0, 0, 0
+-- Pickaxe: 들고 있는 곡괭이 번호, Pick번호: 가진 수, U층: 층 해금
+-- Bag광물: 가방에 든 수, Ore광물: 보관함에 든 수
+-- Slot자리: 그 자리에서 일하는 광부 번호, Gear자리: 그 광부가 든 곡괭이 번호
+PlayerData.Defaults.Coin = 0
+for id in Config.Pickaxes do
+	PlayerData.Defaults["Pick" .. id] = id == 1 and 1 or 0
+end
+for _, id in Config.OreOrder do
+	PlayerData.Defaults["Bag" .. id] = 0
+	PlayerData.Defaults["Ore" .. id] = 0
+end
+for slot = 1, Config.MaxSlots do
+	PlayerData.Defaults["Slot" .. slot] = 0
+	PlayerData.Defaults["Gear" .. slot] = 0
+end
 for layer in Config.Layers do
 	PlayerData.Defaults["D" .. layer] = 0
 	PlayerData.Defaults["J" .. layer] = 0
@@ -63,6 +75,7 @@ local function key(player)
 	return "User_" .. player.UserId
 end
 
+local OLD_FIRST = { 1, 4, 7, 10, 13, 16, 19, 23, 27 } -- 예전 30종에서 층마다 첫 곡괭이의 번호
 local function apply(player, data)
 	receipts[player] = data and data.Receipts or {}
 	-- 예전 잠수 광산 단계는 그 층까지의 문을 연 것으로 친다
@@ -73,16 +86,28 @@ local function apply(player, data)
 		end
 	end
 	-- 강화하던 9단계 곡괭이는 같은 층을 캐는 새 곡괭이로 바꾸고, 이미 캐던 층은 열어 둔다
-	if data and data.PickOwned == nil and data.Pickaxe then
+	if data and data.PickOwned == nil and data.Pick1 == nil and data.Pickaxe then
 		data = table.clone(data)
 		local old, owned = math.clamp(data.Pickaxe, 1, #Config.Layers), 0
 		for tier = 1, old do
-			owned = bit32.bor(owned, bit32.lshift(1, Config.firstPickaxe(tier) - 1))
+			owned = bit32.bor(owned, bit32.lshift(1, OLD_FIRST[tier] - 1))
 			if tier <= (data.Deepest or 1) then
 				data["U" .. tier] = 1
 			end
 		end
-		data.PickOwned, data.Pickaxe = owned, Config.firstPickaxe(old)
+		data.PickOwned, data.Pickaxe = owned, OLD_FIRST[old]
+	end
+	-- 상점에서 산 곡괭이는 재련 곡괭이로 옮기고, 종류를 모르는 예전 가방과 창고의 광물은 값을 돈으로 준다
+	if data and data.Pick1 == nil then
+		data = table.clone(data)
+		local owned = data.PickOwned or 1
+		for old, id in Config.OldPickaxes do
+			data["Pick" .. id] = bit32.band(owned, bit32.lshift(1, old - 1)) ~= 0 and 1 or 0
+		end
+		data.Pickaxe = Config.OldPickaxes[data.Pickaxe or 1] or 1
+		data["Pick" .. data.Pickaxe] = 1
+		data.Cash = (data.Cash or 0) + (data.BagValue or 0) + (data.Stock or 0)
+		data.BagCount, data.BagValue = 0, 0
 	end
 	-- 뽑기가 생기기 전에 고용한 광부는 일반 등급으로 옮긴다
 	if data and data.Own1 == nil and type(data.Miners) == "number" then

@@ -8,6 +8,7 @@ local Grid = require(ReplicatedStorage:WaitForChild("MineGrid"))
 local PickaxeLooks = require(ReplicatedStorage:WaitForChild("PickaxeLooks"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 local Growth = require(script.Parent:WaitForChild("Growth"))
+local OreStore = require(script.Parent:WaitForChild("OreStore"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local plotFolder = workspace:WaitForChild("Plots")
 
@@ -203,6 +204,9 @@ local function onPlayer(player)
 	player:GetAttributeChangedSignal("BuffSpeed"):Connect(function()
 		applySpeed(player)
 	end)
+	player:GetAttributeChangedSignal("Pickaxe"):Connect(function()
+		givePickaxe(player)
+	end)
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
 	end)
@@ -265,7 +269,7 @@ remotes.Mine.OnServerEvent:Connect(function(player, position)
 		notice(player, `🔒 {Config.Layers[layer].name}은 흙벽 앞에서 먼저 해금해 주세요`, "Bad")
 		return
 	elseif not Config.canDig(reader(player), layer) then
-		notice(player, `너무 단단해요! {Config.subject(Config.Pickaxes[Config.firstPickaxe(layer)].name)} 필요해요`, "Bad")
+		notice(player, `너무 단단해요! 재련소에서 {Config.PickGrades[layer].name} 등급 이상의 곡괭이를 만들어 주세요`, "Bad")
 		return
 	end
 	local removed = Grid.dig(mine.layers[layer].cells, layer, Map.toDig(layer, position), Config.totalPower(reader(player)))
@@ -295,15 +299,14 @@ local function pickUp(player, layer, index)
 	if count >= space then
 		if os.clock() > mine.fullNotice then
 			mine.fullNotice = os.clock() + 8
-			notice(player, "가방이 가득 찼어요! 판매대에서 팔아 주세요", "Bad")
+			notice(player, "가방이 가득 찼어요! 판매대에서 팔거나 보관함으로 보내 주세요", "Bad")
 		end
 		return
 	end
 	field.ores[index] = false
 	-- 동물 버프: 하나 더 나온다
 	local amount = random:NextNumber() < get(player, "BuffOre") and count + 2 <= space and 2 or 1
-	player:SetAttribute("BagCount", count + amount)
-	player:SetAttribute("BagValue", player:GetAttribute("BagValue") + Config.Ores[ore.id].value * amount)
+	OreStore.pick(player, ore.id, amount)
 	remotes.Field:FireClient(player, "Got", layer, index, amount)
 	if ore.lucky then
 		notice(player, `행운! 다음 지층의 {Config.Ores[ore.id].name} 발견!`, "Lucky")
@@ -331,28 +334,19 @@ local function reset(player, layer)
 	notice(player, `{Config.Layers[layer].name}이 새로 채워졌어요!`, "Good")
 end
 
--- 가방의 광물을 모두 판다. 내 공간의 판매 발판과 층마다 있는 판매대가 함께 쓴다
-local function sellBag(player)
-	local count = player:GetAttribute("BagCount")
-	if count < 1 then
-		return
-	end
-	local value = math.floor(player:GetAttribute("BagValue") * (1 + get(player, "BuffMoney")))
-	player:SetAttribute("BagCount", 0)
-	player:SetAttribute("BagValue", 0)
-	player:SetAttribute("Cash", player:GetAttribute("Cash") + value)
-	notice(player, `+{Config.format(value)}원  광물 {count}개 판매`, "Money")
-end
-
 remotes.Field.OnServerEvent:Connect(function(player, action, layer, index)
 	if action == "Pick" then
 		pickUp(player, layer, index)
 	elseif action == "Reset" then
 		reset(player, layer)
-	elseif action == "Sell" and mines[player] and type(layer) == "number" and Config.Layers[layer] then
+	elseif (action == "Sell" or action == "Store") and mines[player] and type(layer) == "number" and Config.Layers[layer] then
 		local root = rootOf(player)
 		if root and (Map.shop(layer) - root.Position).Magnitude < 20 then
-			sellBag(player)
+			if action == "Sell" then
+				OreStore.sellBag(player)
+			else
+				OreStore.deposit(player)
+			end
 		end
 	end
 end)
@@ -379,36 +373,6 @@ remotes.Upgrade.OnServerEvent:Connect(function(player, kind)
 	if kind == "Speed" then
 		applySpeed(player)
 	end
-end)
-
----------------------------------------------------------------- 곡괭이 상점
--- 광산 입구 앞 가게나 내 공간의 강화 게시판 근처에서만 살 수 있다
-remotes:WaitForChild("Shop").OnServerEvent:Connect(function(player, id)
-	local mine = mines[player]
-	local root = rootOf(player)
-	local info = type(id) == "number" and Config.Pickaxes[id]
-	if not mine or not root or not info or id == get(player, "Pickaxe") then
-		return
-	end
-	local stall = workspace:FindFirstChild("PickaxeShop")
-	local near = stall and (stall:GetPivot().Position - root.Position).Magnitude < 45
-	if not near and (mine.plot.ShopBoard.Face.Position - root.Position).Magnitude > Config.BoardReach + 3 then
-		notice(player, "곡괭이 상점이나 내 공간의 강화 게시판 앞에서 바꿀 수 있어요", "Bad")
-		return
-	end
-	local owned, bit = get(player, "PickOwned"), bit32.lshift(1, id - 1)
-	if bit32.band(owned, bit) == 0 then
-		local cash = player:GetAttribute("Cash")
-		if cash < info.cost then
-			notice(player, `돈이 {Config.format(info.cost - cash)} 모자라요`, "Bad")
-			return
-		end
-		player:SetAttribute("Cash", cash - info.cost)
-		player:SetAttribute("PickOwned", bit32.bor(owned, bit))
-		notice(player, `⛏️ {info.name} 구매! {Config.Layers[info.tier].name}까지 캘 수 있어요`, "Good")
-	end
-	player:SetAttribute("Pickaxe", id)
-	givePickaxe(player)
 end)
 
 -- 0: 내 공간, 1~9: 각 층의 방(엘리베이터). 화면 버튼은 -1: 어디서든 내 공간으로, -2: 지상에서 광산 첫 방으로
@@ -440,7 +404,7 @@ while true do
 		local root = rootOf(player)
 		if root then
 			if onPad(root, mine.plot.SellPad) then
-				sellBag(player)
+				OreStore.sellBag(player)
 			end
 			local kind, layer = Map.find(root.Position)
 			if kind == "Room" and layer > player:GetAttribute("Deepest") then

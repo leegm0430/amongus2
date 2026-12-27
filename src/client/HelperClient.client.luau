@@ -35,10 +35,21 @@ end
 ---------------------------------------------------------------- 광부 모습
 local miners = {} -- [object] = 표시 정보
 
-local function addMiner(object, owner)
+local addMiner
+local function removeMiner(object)
+	local miner = miners[object]
+	if miner then
+		miner.start:Disconnect()
+		miner.gear:Disconnect()
+		miner.model:Destroy()
+		miners[object] = nil
+	end
+end
+
+function addMiner(object, owner)
 	local id = object:GetAttribute("Kind") or 1
 	local index = object:GetAttribute("Index") or 1
-	local model, parts, list = Looks.make(id)
+	local model, parts, list = Looks.make(id, object:GetAttribute("Gear"))
 	local miner = { object = object, plot = owner, model = model, parts = parts, list = list, frames = {}, facing = owner:GetAttribute("Origin").LookVector }
 	Looks.tag(model, parts[2], id)
 	local function newTrip()
@@ -47,17 +58,17 @@ local function addMiner(object, owner)
 			miner.steps, miner.total = MinerPath.build(owner:GetAttribute("Origin"), layer, index, object:GetAttribute("Speed"), object:GetAttribute("Dig"))
 		end
 	end
-	object:GetAttributeChangedSignal("Start"):Connect(newTrip)
+	miner.start = object:GetAttributeChangedSignal("Start"):Connect(newTrip)
+	miner.gear = object:GetAttributeChangedSignal("Gear"):Once(function()
+		-- 곡괭이가 바뀌면 새 모습으로 다시 만든다
+		if miners[object] == miner then
+			removeMiner(object)
+			addMiner(object, owner)
+		end
+	end)
 	newTrip()
 	miner.model.Parent = folder
 	miners[object] = miner
-end
-
-local function removeMiner(object)
-	if miners[object] then
-		miners[object].model:Destroy()
-		miners[object] = nil
-	end
 end
 
 local function watchPlot(owner)
@@ -249,7 +260,7 @@ remotes.Income.OnClientEvent:Connect(function(kind, amount, xp)
 		return
 	end
 	if kind == "Miner" then
-		popup(plot.Depot.Base, `📦 +{Config.format(amount)}`, 22, rgb(170, 205, 255))
+		popup(plot.Depot.Base, `📦 광물 +{Config.format(amount)}`, 22, rgb(170, 205, 255))
 	else
 		local root = rootPart()
 		if root then

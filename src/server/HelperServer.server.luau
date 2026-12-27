@@ -1,4 +1,4 @@
--- 광부 뽑기, 일하는 광부, 광물 창고
+-- 광부 뽑기, 일하는 광부, 보관함에 쌓이는 광물
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("MineConfig"))
 local MinerPath = require(ReplicatedStorage:WaitForChild("MinerPath"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
+local OreStore = require(script.Parent:WaitForChild("OreStore"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local plots = workspace:WaitForChild("Plots")
 
@@ -50,8 +51,9 @@ end
 local function startTrip(player, crew, miner, start)
 	local layer = math.max(1, bestLayer(player))
 	local kind = Config.Miners[miner.id]
-	local speed = Config.minerSpeed(player:GetAttribute("MinerSpeed")) * kind.speed
-	local digTime = Config.MinerDigTime / kind.speed
+	local _, quick = Config.gearBoost(player:GetAttribute("Gear" .. miner.index))
+	local speed = Config.minerSpeed(player:GetAttribute("MinerSpeed")) * kind.speed * quick
+	local digTime = Config.MinerDigTime / (kind.speed * quick)
 	local _, total, sellAt = MinerPath.build(crew.plot:GetAttribute("Origin"), layer, miner.index, speed, digTime)
 	miner.start, miner.total, miner.sellAt, miner.layer, miner.paid = start, total, sellAt, layer, false
 	miner.object:SetAttribute("Layer", layer)
@@ -65,12 +67,14 @@ local function addMiner(player, crew, index, id, delay)
 	object.Name = "Miner" .. index
 	object:SetAttribute("Index", index)
 	object:SetAttribute("Kind", id)
+	object:SetAttribute("Gear", player:GetAttribute("Gear" .. index))
 	local miner = { index = index, object = object, id = id }
 	startTrip(player, crew, miner, workspace:GetServerTimeNow() + delay)
 	object.Parent = crew.folder
 	table.insert(crew.list, miner)
 end
 
+-- 자리마다 누가 일하는지는 Slot에 적어 둔다. 빠진 광부의 곡괭이는 돌아온다.
 -- 일하는 광부를 E 속성에 맞춘다. 계속 일하는 광부는 그대로 두고, 빠진 광부는 보내고, 새 광부는 출발시킨다.
 local function fillCrew(player, crew)
 	local wanted = {}
@@ -88,6 +92,20 @@ local function fillCrew(player, crew)
 			table.remove(crew.list, i)
 		end
 	end
+	for slot = 1, Config.MaxSlots do
+		local id = player:GetAttribute("Slot" .. slot)
+		if not used[slot] and id > 0 then
+			if (wanted[id] or 0) > 0 then
+				-- 다시 들어왔을 때: 전에 일하던 자리로
+				wanted[id] -= 1
+				used[slot] = true
+				addMiner(player, crew, slot, id, slot * 2.5 - 2)
+			else
+				player:SetAttribute("Slot" .. slot, 0)
+				player:SetAttribute("Gear" .. slot, 0)
+			end
+		end
+	end
 	local index, added = 1, 0
 	for id = #Config.Miners, 1, -1 do
 		for _ = 1, wanted[id] do
@@ -95,6 +113,8 @@ local function fillCrew(player, crew)
 				index += 1
 			end
 			used[index] = true
+			player:SetAttribute("Gear" .. index, 0)
+			player:SetAttribute("Slot" .. index, id)
 			addMiner(player, crew, index, id, 0.5 + added * 2.5)
 			added += 1
 		end
@@ -109,11 +129,11 @@ local function working(player)
 	return total
 end
 
--- 창고에 쌓인 만큼 상자를 보여 준다
+-- 보관함에 쌓인 만큼 상자를 보여 준다(열 배마다 두 상자쯤)
 local function showStock(player, plot)
-	local full = player and player:GetAttribute("StockCount") / (Config.StockSize + Config.StockStep * player:GetAttribute("JStock")) or 0
+	local boxes = player and math.ceil(math.log10(OreStore.total(player) + 1) * 2) or 0
 	for i = 1, 8 do
-		local on = full > 0 and full >= (i - 1) / 8
+		local on = boxes >= i
 		plot.Depot["Pile" .. i].Transparency = on and 0 or 1
 		plot.Depot["Ore" .. i].Transparency = on and 0 or 1
 	end
@@ -156,6 +176,22 @@ local function onPlayer(player)
 	player:GetAttributeChangedSignal("Plot"):Connect(function()
 		setup(player)
 	end)
+	for slot = 1, Config.MaxSlots do
+		player:GetAttributeChangedSignal("Gear" .. slot):Connect(function()
+			for _, miner in crews[player] and crews[player].list or {} do
+				if miner.index == slot then
+					miner.object:SetAttribute("Gear", player:GetAttribute("Gear" .. slot))
+				end
+			end
+		end)
+	end
+	for _, id in Config.OreOrder do
+		player:GetAttributeChangedSignal("Ore" .. id):Connect(function()
+			if crews[player] then
+				showStock(player, crews[player].plot)
+			end
+		end)
+	end
 	setup(player)
 end
 Players.PlayerAdded:Connect(onPlayer)
@@ -423,21 +459,6 @@ for kind, info in Config.MinerUpgrades do
 	end
 end
 
--- 창고에 쌓인 광물은 플레이어가 직접 판다
-function actions.SellStock(player, crew)
-	local root = rootOf(player)
-	local count = player:GetAttribute("StockCount")
-	if not root or count < 1 or (crew.plot.Depot.Base.Position - root.Position).Magnitude > 24 then
-		return
-	end
-	local value = math.floor(player:GetAttribute("Stock") * (1 + (player:GetAttribute("BuffMoney") or 0)))
-	player:SetAttribute("Stock", 0)
-	player:SetAttribute("StockCount", 0)
-	add(player, "Cash", value)
-	showStock(player, crew.plot)
-	notice(player, `+{Config.format(value)}원  창고 광물 {count}상자 판매`, "Money")
-end
-
 remotes.Hire.OnServerEvent:Connect(function(player, action, value)
 	local crew = crews[player]
 	if crew and type(action) == "string" and actions[action] then
@@ -467,16 +488,18 @@ while true do
 			local passed = now - miner.start
 			if not miner.paid and passed >= miner.sellAt then
 				miner.paid = true
-				local income = Config.minerPay(miner.layer, miner.id)
-				local count = player:GetAttribute("StockCount")
-				if count < Config.StockSize + Config.StockStep * player:GetAttribute("JStock") then
-					player:SetAttribute("StockCount", count + 1)
-					add(player, "Stock", income)
-					showStock(player, crew.plot)
-					remotes.Income:FireClient(player, "Miner", income)
-				elseif now > (crew.fullNotice or 0) then
-					crew.fullNotice = now + 60
-					notice(player, "📦 광물 창고가 가득 찼어요! 내 공간에서 팔아 주세요", "Bad")
+				-- 그 층의 광물을 비율대로 캐서 보관함에 넣는다
+				local load = Config.MinerLoad * Config.Miners[miner.id].power * (Config.gearBoost(player:GetAttribute("Gear" .. miner.index)))
+				local got = 0
+				for _, ore in Config.Layers[miner.layer].ores do
+					local count = math.floor(load * ore[2] + random:NextNumber())
+					if count > 0 then
+						add(player, "Ore" .. ore[1], count)
+						got += count
+					end
+				end
+				if got > 0 then
+					remotes.Income:FireClient(player, "Miner", got)
 				end
 			end
 			if passed >= miner.total then

@@ -118,7 +118,7 @@ local function showBuy(prompt, inputType)
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Color, stroke.Thickness = WHITE, 2
 	stroke.Parent = b
-	local key = inputType == Enum.ProximityPromptInputType.Keyboard and "[E]  " or inputType == Enum.ProximityPromptInputType.Gamepad and "[X]  " or ""
+	local key = inputType == Enum.ProximityPromptInputType.Keyboard and `[{prompt.KeyboardKeyCode.Name}]  ` or inputType == Enum.ProximityPromptInputType.Gamepad and `[{prompt.GamepadKeyCode.Name:gsub("Button", "")}]  ` or ""
 	local label = text(b, UDim2.new(), UDim2.fromScale(1, 1), 20, WHITE)
 	label.Font = Enum.Font.GothamBlack
 	label.Text = key .. prompt.ActionText
@@ -248,7 +248,7 @@ local function onRoll(stage, list, animate)
 			local beam = effectPart(Vector3.new(60, 5, 5), rest * CFrame.new(0, 30, 0) * CFrame.Angles(0, 0, math.rad(90)), color)
 			beam.Shape = Enum.PartType.Cylinder
 			beam.Anchored = true
-			beam.Transparency = 0.35
+			beam.Transparency = 0.45
 			TweenService:Create(beam, TweenInfo.new(best >= 5 and 2 or 1.1), { Transparency = 1, Size = Vector3.new(60, 0.5, 0.5) }):Play()
 			task.delay(2.1, beam.Destroy, beam)
 		end

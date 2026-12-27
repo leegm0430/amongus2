@@ -567,7 +567,7 @@ remotes.Animal.OnClientEvent:Connect(function(i, id, layer, isNew)
 		local beam = Instance.new("Part")
 		beam.Shape = Enum.PartType.Cylinder
 		beam.Size, beam.CFrame = Vector3.new(70, 6, 6), center * CFrame.new(0, 34, 0) * CFrame.Angles(0, 0, math.rad(90))
-		beam.Color, beam.Material, beam.Transparency = color, Enum.Material.Neon, 0.35
+		beam.Color, beam.Material, beam.Transparency = color, Enum.Material.Neon, 0.5
 		beam.Anchored, beam.CanCollide, beam.CanQuery, beam.CastShadow = true, false, false, false
 		beam.Parent = world
 		TweenService:Create(beam, TweenInfo.new(2.4), { Transparency = 1, Size = Vector3.new(70, 0.5, 0.5) }):Play()
