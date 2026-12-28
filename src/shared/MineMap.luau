@@ -8,6 +8,8 @@ Map.Length, Map.Drop = 416, 208 -- 채굴 구간의 길이와 내려가는 깊�
 Map.Pitch = Map.Room + Map.Length
 Map.EntryZ, Map.EntryY = -72, -36 -- 첫 방의 앞쪽 끝과 바닥
 Map.Layers = 9
+Map.EntryHalf = 22 -- 입구 통로의 반 너비. 이보다 옆은 마을 동굴
+Map.StreetX = 106 -- 입구 양옆 동굴의 가운데. 왼쪽(-)은 대장간, 오른쪽(+)은 마을
 
 function Map.roomZ(layer)
 	return Map.EntryZ - (layer - 1) * Map.Pitch
@@ -56,6 +58,9 @@ function Map.find(p)
 	end
 	local along = Map.EntryZ - p.Z
 	if along < 0 then
+		if math.abs(p.X) > Map.EntryHalf then
+			return nil -- 입구 양옆을 파서 만든 마을
+		end
 		if p.Y > 26 + p.Z * 0.5 then
 			return nil -- 입구 지붕 위
 		end

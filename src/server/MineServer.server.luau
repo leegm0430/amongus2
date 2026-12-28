@@ -229,11 +229,6 @@ for _, player in Players:GetPlayers() do
 	task.spawn(onPlayer, player)
 end
 
-local function onPad(root, pad)
-	local p = pad.CFrame:PointToObjectSpace(root.Position)
-	return math.abs(p.X) < pad.Size.X / 2 + 1 and math.abs(p.Z) < pad.Size.Z / 2 + 1 and p.Y > 0 and p.Y < 8
-end
-
 ---------------------------------------------------------------- 캐기
 local function validVector(v)
 	return typeof(v) == "Vector3" and v == v
@@ -241,8 +236,10 @@ end
 
 remotes.Mine.OnServerEvent:Connect(function(player, position)
 	local mine = mines[player]
-	local root = rootOf(player)
-	if not mine or not root or not validVector(position) or (position - root.Position).Magnitude > Config.Reach + 8 then
+	local root, humanoid = rootOf(player)
+	-- 빨리 달리면 서버가 아는 위치가 한 박자 늦으므로, 이동속도만큼 거리를 넉넉하게 본다.
+	-- 여기서 버리면 화면에서만 땅이 파여서 떨어진 광물을 주울 수 없게 된다
+	if not mine or not root or not validVector(position) or (position - root.Position).Magnitude > Config.Reach + 12 + humanoid.WalkSpeed * 0.7 then
 		return
 	end
 	local kind, layer = Map.find(position)
@@ -259,7 +256,7 @@ remotes.Mine.OnServerEvent:Connect(function(player, position)
 	end
 	-- 너무 빠르게 보내는 요청은 무시 (통신이 몰려 와도 몇 번까지는 인정)
 	local now = os.clock()
-	mine.energy = math.min(6, mine.energy + (now - mine.last) / Config.swingTime(reader(player)))
+	mine.energy = math.min(15, mine.energy + (now - mine.last) / Config.swingTime(reader(player)))
 	mine.last = now
 	if mine.energy < 0.9 then
 		return
@@ -269,7 +266,7 @@ remotes.Mine.OnServerEvent:Connect(function(player, position)
 		notice(player, `🔒 {Config.Layers[layer].name}은 흙벽 앞에서 먼저 해금해 주세요`, "Bad")
 		return
 	elseif not Config.canDig(reader(player), layer) then
-		notice(player, `너무 단단해요! 재련소에서 {Config.PickGrades[layer].name} 등급 이상의 곡괭이를 만들어 주세요`, "Bad")
+		notice(player, `너무 단단해요! 대장간에서 {Config.PickGrades[layer].name} 등급 이상의 곡괭이를 만들어 주세요`, "Bad")
 		return
 	end
 	local removed = Grid.dig(mine.layers[layer].cells, layer, Map.toDig(layer, position), Config.totalPower(reader(player)))
@@ -278,13 +275,13 @@ remotes.Mine.OnServerEvent:Connect(function(player, position)
 	end
 end)
 
--- 떨어진 광물 줍기. 광물은 각자 화면에서 굴러다니므로 원래 자리 근처인지와 흙이 파였는지만 검사한다
+-- 떨어진 광물 줍기. 광물은 각자 화면에서 굴러다니므로 원래 자리 근처인지(비탈로 굴러간 만큼 넉넉하게)와 그 둘레의 흙이 파였는지만 검사한다
 local function pickUp(player, layer, index)
 	local mine = mines[player]
 	local root = rootOf(player)
 	local field = mine and type(layer) == "number" and mine.layers[layer]
 	local ore = field and type(index) == "number" and field.ores[index]
-	if not root or not ore or Grid.read(field.cells, ore.at) > 0.6 or (Map.toWorld(layer, ore.at) - root.Position).Magnitude > 75 then
+	if not root or not ore or not Grid.opened(field.cells, layer, ore.at) or (Map.toWorld(layer, ore.at) - root.Position).Magnitude > 160 then
 		return
 	end
 	if ore.id == "Fossil" then
@@ -292,7 +289,7 @@ local function pickUp(player, layer, index)
 		field.ores[index] = false
 		player:SetAttribute("F" .. layer, player:GetAttribute("F" .. layer) + 1)
 		remotes.Field:FireClient(player, "Got", layer, index, 1)
-		notice(player, `🦴 {Config.Layers[layer].name}의 화석 발견! 내 공간의 화석 연구소로 가 보세요`, "Lucky")
+		notice(player, `🦴 {Config.Layers[layer].name}의 화석 발견! 마을의 화석 연구소로 가 보세요`, "Lucky")
 		return
 	end
 	local count, space = player:GetAttribute("BagCount"), Config.capacity(player:GetAttribute("Bag")) + get(player, "BuffBag")
@@ -305,7 +302,9 @@ local function pickUp(player, layer, index)
 	end
 	field.ores[index] = false
 	-- 동물 버프: 하나 더 나온다
-	local amount = random:NextNumber() < get(player, "BuffOre") and count + 2 <= space and 2 or 1
+	local extra = get(player, "BuffOre")
+	local amount = 1 + math.floor(extra) + (random:NextNumber() < extra % 1 and 1 or 0)
+	amount = math.min(amount, space - count)
 	OreStore.pick(player, ore.id, amount)
 	remotes.Field:FireClient(player, "Got", layer, index, amount)
 	if ore.lucky then
@@ -375,7 +374,7 @@ remotes.Upgrade.OnServerEvent:Connect(function(player, kind)
 	end
 end)
 
--- 0: 내 공간, 1~9: 각 층의 방(엘리베이터). 화면 버튼은 -1: 어디서든 내 공간으로, -2: 지상에서 광산 첫 방으로
+-- 0: 내 공간, 1~9: 각 층의 방(엘리베이터). 화면 버튼은 -1: 어디서든 내 공간으로, -2: 어디서든 광산 첫 방으로, -3: 어디서든 마을로, -4: 어디서든 대장간으로
 remotes.Lift.OnServerEvent:Connect(function(player, floor)
 	local mine = mines[player]
 	local root = rootOf(player)
@@ -385,10 +384,10 @@ remotes.Lift.OnServerEvent:Connect(function(player, floor)
 	local kind, layer = Map.find(root.Position)
 	if floor == -1 then
 		moveTo(player, homeSpot(mine))
+	elseif floor == -3 or floor == -4 then
+		moveTo(player, CFrame.new((floor == -3 and 1 or -1) * Map.StreetX + random:NextNumber(-4, 4), 3.8, -36))
 	elseif floor == -2 then
-		if not kind then
-			moveTo(player, roomSpot(1))
-		end
+		moveTo(player, roomSpot(1))
 	elseif kind == "Room" and (Map.center(layer) - root.Position).Magnitude < 22 and floor ~= layer then
 		if floor == 0 then
 			moveTo(player, homeSpot(mine))
@@ -403,9 +402,6 @@ while true do
 	for player, mine in mines do
 		local root = rootOf(player)
 		if root then
-			if onPad(root, mine.plot.SellPad) then
-				OreStore.sellBag(player)
-			end
 			local kind, layer = Map.find(root.Position)
 			if kind == "Room" and layer > player:GetAttribute("Deepest") then
 				player:SetAttribute("Deepest", layer)

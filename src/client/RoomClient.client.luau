@@ -115,7 +115,7 @@ for layer = 1, #Config.Layers do
 	end
 	-- 흙벽 앞의 해금 문
 	if layer > 1 then
-		local prompt = newPrompt(world, Map.center(layer) + V(0, 5, 5.5 - Map.Room / 2), `🔓 {Config.Layers[layer].name} 해금  💰 {Config.format(Config.LayerCosts[layer])}`, 0.35, 17, function()
+		local prompt = newPrompt(world, Map.center(layer) + V(0, 5, 5.5 - Map.Room / 2), `🔓 {Config.Layers[layer].name} 해금  💰 {Config.format(Config.LayerCosts[layer])}  (권장 힘 {Config.format(Config.Layers[layer].need)})`, 0.35, 17, function()
 			remotes.Rooms:FireServer("Door", "U" .. layer)
 		end)
 		table.insert(doors, { model = room:WaitForChild("Gate"), prompt = prompt, key = "U" .. layer })
@@ -227,7 +227,7 @@ gui.ResetOnSpawn = false
 gui.Parent = playerGui
 local scale = Instance.new("UIScale")
 scale.Parent = gui
-local coinBox = frame(gui, UDim2.fromOffset(16, 368), UDim2.fromOffset(230, 34), DARK, 0.15)
+local coinBox = frame(gui, UDim2.fromOffset(16, 318), UDim2.fromOffset(230, 34), DARK, 0.15)
 local coinText = text(coinBox, UDim2.fromOffset(14, 0), UDim2.new(1, -20, 1, 0), 16, rgb(255, 214, 130), Enum.TextXAlignment.Left)
 
 -- 아르바이트 안내판: 제목, 설명, 막대(초록 구역과 표시)

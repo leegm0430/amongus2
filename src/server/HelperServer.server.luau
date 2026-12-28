@@ -1,4 +1,4 @@
--- 광부 뽑기, 일하는 광부, 보관함에 쌓이는 광물
+-- 광부 뽑기, 일하는 광부가 벌어 오는 돈, 보관함 모습
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -139,14 +139,16 @@ local function showStock(player, plot)
 	end
 end
 
+local PlotGrass = require(script.Parent:WaitForChild("PlotGrass"))
 local function setHireVisible(plot, open)
+	PlotGrass.set(plot, "Stage", open)
 	for _, name in { "HireBoard", "LuckBoard", "RollBoard", "RollStage" } do
 		local model = plot[name]
 		for _, part in model:GetDescendants() do
 			if part:IsA("BasePart") then
 				part.Transparency = open and 0 or 1
 				part.CanCollide = open
-			elseif part:IsA("SurfaceGui") then
+			elseif part:IsA("SurfaceGui") or part:IsA("Light") or part:IsA("ParticleEmitter") then
 				part.Enabled = open
 			end
 		end
@@ -225,6 +227,12 @@ local function near(player, board)
 	return root ~= nil and (board.Face.Position - root.Position).Magnitude <= Config.BoardReach + 3
 end
 
+-- 뽑기와 구매는 소환 무대 가운데에서 잰다
+local function nearStage(player, plot)
+	local root = rootOf(player)
+	return root ~= nil and (plot.RollStage.Stage.Position - root.Position).Magnitude <= Config.BoardReach + 6
+end
+
 local actions = {}
 
 local function add(player, name, amount)
@@ -256,7 +264,7 @@ local function holder(list, index)
 	return nil
 end
 function actions.Roll(player, crew)
-	if not crewOpen(player) or not near(player, crew.plot.RollBoard) or os.clock() < (nextRoll[player] or 0) then
+	if not crewOpen(player) or not nearStage(player, crew.plot) or os.clock() < (nextRoll[player] or 0) then
 		return
 	end
 	nextRoll[player] = os.clock() + Config.RollTime - 0.2
@@ -264,9 +272,7 @@ function actions.Roll(player, crew)
 	for i = 1, Config.RollCounts[player:GetAttribute("MinerRolls")] do
 		list[i] = Config.pickMiner(player:GetAttribute("MinerLuck"), random:NextNumber(), random:NextNumber())
 	end
-	table.sort(list, function(a, b)
-		return a > b
-	end)
+	-- 좋은 순서로 세우지 않고 나온 그대로 둔다. 누가 좋은지는 직접 찾아본다
 	rollCount += 1
 	list.number = rollCount
 	offers[player] = list
@@ -285,7 +291,7 @@ local function giveMiner(player, crew, id)
 		add(player, "E" .. id, 1)
 		fillCrew(player, crew)
 	end
-	if info.grade >= 5 then
+	if info.grade >= 7 then
 		for _, other in Players:GetPlayers() do
 			notice(other, `🎉 {player.DisplayName}님이 {Config.Grades[info.grade].name} 광부 '{info.name}' 영입!`, "Good")
 		end
@@ -301,7 +307,7 @@ end
 function actions.Buy(player, crew, index)
 	local list = offers[player]
 	local id = list and type(index) == "number" and list[index]
-	if not id or not near(player, crew.plot.RollBoard) then
+	if not id or not nearStage(player, crew.plot) then
 		return
 	end
 	if holder(list, index) then
@@ -337,7 +343,7 @@ function actions.Steal(player, crew, value)
 	local owner = type(value) == "table" and type(value.owner) == "number" and Players:GetPlayerByUserId(value.owner)
 	local list = owner and owner ~= player and offers[owner]
 	local id = list and type(value.index) == "number" and list[value.index]
-	if not id or not crews[owner] or not near(player, crews[owner].plot.RollBoard) then
+	if not id or not crews[owner] or not nearStage(player, crews[owner].plot) then
 		return
 	end
 	local info = Config.Miners[id]
@@ -488,19 +494,11 @@ while true do
 			local passed = now - miner.start
 			if not miner.paid and passed >= miner.sellAt then
 				miner.paid = true
-				-- 그 층의 광물을 비율대로 캐서 보관함에 넣는다
-				local load = Config.MinerLoad * Config.Miners[miner.id].power * (Config.gearBoost(player:GetAttribute("Gear" .. miner.index)))
-				local got = 0
-				for _, ore in Config.Layers[miner.layer].ores do
-					local count = math.floor(load * ore[2] + random:NextNumber())
-					if count > 0 then
-						add(player, "Ore" .. ore[1], count)
-						got += count
-					end
-				end
-				if got > 0 then
-					remotes.Income:FireClient(player, "Miner", got)
-				end
+				-- 캔 광물을 팔아 바로 돈으로 가져온다
+				local income = Config.minerPay(miner.layer, miner.id, player:GetAttribute("Gear" .. miner.index))
+				income = math.floor(income * (1 + (player:GetAttribute("BuffMoney") or 0)) * (1 + (player:GetAttribute("BookMiner") or 0)))
+				add(player, "Cash", income)
+				remotes.Income:FireClient(player, "Miner", income)
 			end
 			if passed >= miner.total then
 				startTrip(player, crew, miner, miner.start + miner.total)

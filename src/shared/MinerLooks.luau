@@ -1,4 +1,4 @@
--- 광부 30명의 생김새. 일하는 광부, 뽑기 무대, 가방과 도감 화면이 모두 이 모양을 쓴다.
+-- 광부 50명의 생김새. 일하는 광부, 뽑기 무대, 가방과 도감 화면이 모두 이 모양을 쓴다.
 local Config = require(script.Parent:WaitForChild("MineConfig"))
 local PickaxeLooks = require(script.Parent:WaitForChild("PickaxeLooks"))
 local Looks = {}
@@ -50,6 +50,30 @@ local SPECS = {
 	{ shirt = rgb(170, 34, 44), pants = rgb(110, 24, 38), skin = rgb(206, 72, 60), hat = "horns", hatColor = rgb(120, 24, 40), eyes = rgb(255, 220, 80), wings = rgb(200, 40, 50), shoulders = rgb(255, 170, 60), glow = true, scale = 1.22 },
 	{ shirt = rgb(74, 58, 48), pants = rgb(54, 46, 48), hat = "brim", hatColor = rgb(74, 58, 48), goggles = rgb(90, 255, 220), belt = rgb(214, 160, 70), cape = rgb(54, 46, 48), orbit = rgb(90, 255, 220), glow = true },
 	{ shirt = rgb(255, 120, 40), pants = rgb(120, 40, 30), skin = rgb(255, 196, 90), hat = "crown", hatColor = rgb(255, 80, 60), eyes = rgb(255, 255, 240), shoulders = rgb(255, 210, 90), wings = rgb(255, 120, 50), orbit = rgb(255, 180, 70), glow = true, scale = 1.35 },
+
+	{ shirt = rgb(58, 74, 104), pants = rgb(40, 50, 74), hat = "band", hatColor = rgb(130, 220, 255), mask = rgb(40, 50, 74), eyes = rgb(150, 230, 255), cape = rgb(80, 130, 190), orbit = rgb(140, 220, 255), scale = 1.06 },
+	{ shirt = rgb(70, 40, 46), pants = BONE, skin = BONE, hat = "crown", hatColor = rgb(214, 160, 60), eyes = rgb(255, 90, 40), cape = rgb(110, 24, 36), shoulders = BONE, belt = rgb(214, 160, 60), scale = 1.18 },
+	{ shirt = rgb(24, 86, 110), pants = rgb(16, 58, 80), skin = rgb(90, 190, 180), hat = "horns", hatColor = rgb(20, 70, 96), eyes = rgb(255, 230, 120), beard = rgb(40, 130, 130), shoulders = rgb(60, 180, 170), orbit = rgb(90, 220, 230), scale = 1.24 },
+	{ shirt = rgb(255, 214, 120), pants = rgb(236, 170, 70), skin = TAN, hat = "halo", hatColor = rgb(255, 170, 50), eyes = rgb(255, 120, 30), cape = rgb(224, 96, 36), belt = rgb(255, 240, 180), orbit = rgb(255, 170, 60) },
+	{ shirt = rgb(46, 44, 80), pants = rgb(32, 30, 58), hat = "hood", hatColor = rgb(58, 56, 104), mask = rgb(32, 30, 58), eyes = rgb(214, 220, 255), cape = rgb(94, 96, 160), wings = rgb(196, 204, 255), scale = 1 },
+
+	{ shirt = rgb(214, 232, 246), pants = rgb(150, 178, 206), hat = "helmet", hatColor = rgb(236, 246, 255), eyes = rgb(80, 190, 255), wings = rgb(240, 250, 255), shoulders = rgb(120, 200, 240), belt = rgb(236, 190, 80), scale = 1.12 },
+	{ shirt = rgb(236, 244, 250), pants = rgb(206, 222, 236), hat = "turban", hatColor = rgb(250, 252, 255), beard = rgb(250, 252, 255), cape = rgb(160, 210, 240), orbit = rgb(236, 248, 255), scale = 1.04 },
+	{ shirt = rgb(70, 66, 100), pants = rgb(50, 46, 76), hat = "brim", hatColor = rgb(84, 70, 110), goggles = rgb(120, 236, 255), pack = rgb(230, 120, 60), cape = rgb(255, 140, 70), orbit = rgb(255, 170, 90), scale = 1.06 },
+	{ shirt = rgb(50, 60, 150), pants = rgb(36, 42, 110), hat = "wizard", hatColor = rgb(60, 74, 180), beard = rgb(200, 236, 255), eyes = rgb(160, 250, 255), cape = rgb(40, 46, 120), orbit = rgb(150, 230, 255), wings = rgb(120, 190, 255), scale = 1.1 },
+	{ shirt = rgb(255, 252, 240), pants = rgb(244, 236, 214), skin = rgb(255, 232, 206), hat = "halo", hatColor = rgb(255, 236, 140), eyes = rgb(110, 220, 255), wings = rgb(255, 255, 255), shoulders = rgb(250, 214, 110), belt = rgb(250, 214, 110), orbit = rgb(190, 246, 255), scale = 1.24 },
+
+	{ shirt = rgb(34, 28, 52), pants = rgb(24, 20, 40), hat = "bubble", hatColor = rgb(60, 50, 90), pack = rgb(120, 60, 170), eyes = rgb(255, 120, 230), shoulders = rgb(160, 70, 200), orbit = rgb(230, 110, 255), scale = 1.08 },
+	{ shirt = rgb(60, 110, 180), pants = rgb(40, 74, 130), hat = "helmet", hatColor = rgb(140, 210, 255), eyes = rgb(255, 255, 255), cape = rgb(230, 240, 255), wings = rgb(150, 220, 255), shoulders = rgb(230, 244, 255), belt = rgb(255, 210, 110), scale = 1.18 },
+	{ shirt = rgb(190, 80, 190), pants = rgb(130, 50, 150), skin = rgb(250, 210, 240), hat = "crown", hatColor = rgb(255, 170, 240), eyes = rgb(130, 90, 255), cape = rgb(110, 50, 170), orbit = rgb(255, 150, 240), wings = rgb(220, 130, 255), scale = 1.12 },
+	{ shirt = rgb(40, 60, 70), pants = rgb(28, 42, 52), hat = "dome", hatColor = rgb(70, 100, 120), pack = rgb(90, 220, 210), goggles = rgb(255, 90, 220), shoulders = rgb(80, 210, 200), cape = rgb(200, 60, 180), orbit = rgb(90, 255, 230), scale = 1.1 },
+	{ shirt = rgb(60, 36, 120), pants = rgb(42, 24, 90), hat = "crown", hatColor = rgb(255, 214, 110), beard = rgb(230, 210, 255), eyes = rgb(255, 230, 140), cape = rgb(150, 40, 160), shoulders = rgb(255, 214, 110), belt = rgb(255, 214, 110), orbit = rgb(200, 160, 255), scale = 1.3 },
+
+	{ shirt = rgb(96, 60, 40), pants = rgb(66, 42, 32), skin = rgb(236, 170, 110), hat = "band", hatColor = rgb(255, 230, 140), beard = rgb(255, 150, 60), eyes = rgb(255, 240, 170), shoulders = rgb(255, 170, 70), belt = rgb(255, 230, 140), pack = rgb(120, 110, 110), orbit = rgb(255, 190, 90), scale = 1.36 },
+	{ shirt = rgb(246, 246, 250), pants = rgb(40, 40, 50), hat = "antenna", hatColor = rgb(255, 240, 170), mask = rgb(40, 40, 50), eyes = rgb(255, 80, 130), cape = rgb(40, 40, 50), wings = rgb(255, 244, 190), shoulders = rgb(255, 240, 170), orbit = rgb(120, 255, 230), scale = 1.22 },
+	{ shirt = rgb(110, 140, 90), pants = rgb(84, 104, 76), skin = rgb(150, 150, 140), hat = "horns", hatColor = rgb(96, 120, 80), eyes = rgb(190, 255, 130), beard = rgb(90, 160, 80), shoulders = rgb(140, 190, 100), belt = rgb(214, 200, 150), orbit = rgb(190, 255, 130), scale = 1.55 },
+	{ shirt = rgb(50, 20, 34), pants = rgb(34, 14, 26), skin = rgb(120, 30, 50), hat = "horns", hatColor = rgb(30, 14, 24), eyes = rgb(255, 230, 90), wings = rgb(150, 24, 50), cape = rgb(70, 16, 40), shoulders = rgb(255, 120, 60), orbit = rgb(255, 90, 60), scale = 1.44 },
+	{ shirt = rgb(255, 250, 226), pants = rgb(240, 206, 120), skin = rgb(255, 236, 200), hat = "halo", hatColor = rgb(255, 224, 110), beard = rgb(255, 255, 250), eyes = rgb(255, 170, 40), cape = rgb(255, 224, 130), wings = rgb(255, 250, 210), shoulders = rgb(255, 210, 90), belt = rgb(255, 210, 90), orbit = rgb(255, 244, 170), scale = 1.48 },
 }
 
 local cache = {}

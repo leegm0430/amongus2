@@ -7,7 +7,9 @@ local WALK = 13 -- 지상에서 엘리베이터까지 걷는 시간(초). 개인
 -- { kind, 시간, 시작, 끝 }  kind: Walk / Ride / Dig / Sell
 function MinerPath.build(origin, layer, index, speed, digTime)
 	speed = speed or 11
-	local spread = (index - 4.5) * 1.5
+	-- 여덟 줄로 걷는다. 아홉 번째부터는 같은 줄에서 뒤따라간다
+	local row = (index - 1) // 8
+	local spread = ((index - 1) % 8 - 3.5) * 1.5
 	local store = (origin * CFrame.new(16.5, 0.1, -83 + spread * 1.4)).Position
 	local road = {
 		store,
@@ -37,8 +39,8 @@ function MinerPath.build(origin, layer, index, speed, digTime)
 	local which = (index - 1 + number * 3) % Map.Veins + 1
 	local vein = Map.vein(layer, which)
 	local out = CFrame.lookAt(vein, Map.center(layer)) * CFrame.Angles(0, (number - 2.5) * 0.36, 0)
-	local spot = (out * CFrame.new(0, 0.1, -6.3)).Position
-	local face = (out * CFrame.new(0, 0.1, -5.3)).Position
+	local spot = (out * CFrame.new(row * 1.3, 0.1, -6.3 - row * 2)).Position
+	local face = (out * CFrame.new(row * 1.3, 0.1, -5.3 - row * 2)).Position
 	local gate = Map.center(layer) + Vector3.new(spread * 0.4, 0.1, vein.Z > Map.center(layer).Z and 8 or -8)
 	for i = 2, #road do
 		walk(road[i - 1], road[i], pace)

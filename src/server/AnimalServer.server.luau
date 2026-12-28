@@ -5,8 +5,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("MineConfig"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local plots = workspace:WaitForChild("Plots")
+local lab = workspace:WaitForChild("ShopStreet"):WaitForChild("Lab") -- 마을 연구소. 인큐베이터 안은 각자 자기 것만 보인다
+local LAB_RANGE = 40
 local random = Random.new()
-local farms = {} -- [player] = { plot, folder, list, open }
+local farms = {} -- [player] = { plot, folder, zoo, objects, open }. zoo: 가진 동물 목록 { key, id, size, placed }
 
 local function notice(player, text, kind)
 	remotes.Notice:FireClient(player, text, kind)
@@ -33,78 +35,91 @@ local function pay(player, cost)
 	return true
 end
 
--- 울타리에 넣은 동물의 버프를 더한다
-local function updateBuffs(player)
+-- 울타리에 넣은 동물의 버프를 더한다. 크기가 클수록 많이 준다
+local function updateBuffs(player, farm)
 	local sum = { 0, 0, 0, 0, 0 }
-	for id, info in Config.Animals do
-		sum[info.buff] += info.value * player:GetAttribute("P" .. id)
+	for _, one in farm.zoo do
+		if one.placed then
+			sum[Config.Animals[one.id].buff] += Config.animalValue(one.id, one.size)
+		end
 	end
 	for i, info in Config.Buffs do
-		player:SetAttribute(info.key, sum[i])
+		local value = math.min(sum[i] * (1 + (player:GetAttribute("BookAnimal") or 0)), info.max or math.huge)
+		player:SetAttribute(info.key, info.percent and value or math.floor(value + 0.5))
 	end
 end
 
 -- 울타리 안에 보이는 동물. 그대로 있는 동물은 건드리지 않는다
-local function fillPen(player, farm)
+local function fillPen(farm)
 	local wanted = {}
-	for id in Config.Animals do
-		wanted[id] = player:GetAttribute("P" .. id)
-	end
-	for i = #farm.list, 1, -1 do
-		local object = farm.list[i]
-		local id = object:GetAttribute("Kind")
-		if wanted[id] > 0 then
-			wanted[id] -= 1
-		else
-			object:Destroy()
-			table.remove(farm.list, i)
+	for _, one in farm.zoo do
+		if one.placed then
+			wanted[one.key] = one
 		end
 	end
-	for id, count in wanted do
-		for _ = 1, count do
+	for key, object in farm.objects do
+		if not wanted[key] then
+			object:Destroy()
+			farm.objects[key] = nil
+		end
+	end
+	for key, one in wanted do
+		if not farm.objects[key] then
 			local object = Instance.new("Configuration")
 			object.Name = "Animal"
-			object:SetAttribute("Kind", id)
+			object:SetAttribute("Kind", one.id)
+			object:SetAttribute("Size", one.size)
 			object.Parent = farm.folder
-			table.insert(farm.list, object)
+			farm.objects[key] = object
 		end
 	end
 end
+local function saveZoo(player, farm)
+	player:SetAttribute("Zoo", Config.writeZoo(farm.zoo))
+	updateBuffs(player, farm)
+end
 
-local function placed(player)
+local function placed(farm)
 	local total = 0
-	for id in Config.Animals do
-		total += player:GetAttribute("P" .. id)
+	for _, one in farm.zoo do
+		total += one.placed and 1 or 0
 	end
 	return total
 end
+local function findAnimal(farm, key)
+	for i, one in farm.zoo do
+		if one.key == key then
+			return one, i
+		end
+	end
+	return nil
+end
 
 -- 자리보다 많이 들어 있으면 등급이 높은 동물부터 남기고 가방으로 돌려보낸다
-local function trimPen(player)
-	local free = Config.penSlots(player:GetAttribute("AnimalSlots"))
-	for id = #Config.Animals, 1, -1 do
-		local count = math.min(free, player:GetAttribute("P" .. id))
-		player:SetAttribute("P" .. id, count)
-		free -= count
+local function trimPen(player, farm)
+	local list = {}
+	for _, one in farm.zoo do
+		if one.placed then
+			table.insert(list, one)
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.id > b.id or a.id == b.id and a.key < b.key
+	end)
+	for i, one in list do
+		one.placed = i <= Config.penSlots(player:GetAttribute("AnimalSlots"))
 	end
 end
 
--- 다른 사람에게도 연구 중인 화석과 알이 보이게 한다
-local function showStands(player, farm)
-	for i = 1, Config.LabStands do
-		local stand = farm.plot.FossilLab["Stand" .. i]
-		stand:SetAttribute("Finish", player and player:GetAttribute("T" .. i) or 0)
-		stand:SetAttribute("Layer", player and player:GetAttribute("R" .. i) or 0)
-	end
-end
-
+local PlotGrass = require(script.Parent:WaitForChild("PlotGrass"))
 local function setOpen(plot, open)
-	for _, name in { "FossilLab", "AnimalPen" } do
+	PlotGrass.set(plot, "Pen", open)
+	for _, name in { "AnimalPen" } do
 		for _, part in plot[name]:GetDescendants() do
 			if part:IsA("BasePart") then
 				part.Transparency = open and part:GetAttribute("Shown") or 1
 				part.CanCollide = open
-			elseif part:IsA("SurfaceGui") then
+			elseif part:IsA("SurfaceGui") or part:IsA("Light") then
 				part.Enabled = open
 			end
 		end
@@ -120,7 +135,7 @@ local function updateOpen(player, farm)
 		return
 	end
 	if open and farm.open == false then
-		notice(player, "🦴 화석 연구소와 동물 울타리가 열렸어요!", "Good")
+		notice(player, "🦴 마을의 화석 연구소와 내 공간의 동물 울타리가 열렸어요!", "Good")
 	end
 	farm.open = open
 	setOpen(farm.plot, open)
@@ -134,12 +149,16 @@ local function setup(player)
 	local folder = Instance.new("Folder")
 	folder.Name = "Animals"
 	folder.Parent = plot
-	local farm = { plot = plot, folder = folder, list = {} }
+	local farm = { plot = plot, folder = folder, objects = {}, zoo = Config.readZoo(player:GetAttribute("Zoo")) }
 	farms[player] = farm
-	trimPen(player)
-	updateBuffs(player)
-	fillPen(player, farm)
-	showStands(player, farm)
+	trimPen(player, farm)
+	saveZoo(player, farm)
+	fillPen(farm)
+	player:GetAttributeChangedSignal("BookAnimal"):Connect(function()
+		if farms[player] == farm then
+			updateBuffs(player, farm)
+		end
+	end)
 	updateOpen(player, farm)
 	for _, name in { "Pickaxe", "U2", "U" .. Config.LabLayer } do
 		player:GetAttributeChangedSignal(name):Connect(function()
@@ -163,7 +182,6 @@ Players.PlayerRemoving:Connect(function(player)
 	if farm then
 		farms[player] = nil
 		farm.folder:Destroy()
-		showStands(nil, farm)
 		setOpen(farm.plot, false)
 	end
 end)
@@ -171,23 +189,31 @@ end)
 ---------------------------------------------------------------- 요청
 local actions = {}
 
-function actions.Research(player, farm, layer)
-	local time = Config.ResearchTime[layer]
-	if not time or player:GetAttribute("F" .. layer) < 1 or not near(player, farm.plot.FossilLab.Board.Face, 32) then
+-- value: { 인큐베이터 번호, 화석의 층 }
+function actions.Research(player, farm, value)
+	local i, layer = nil, nil
+	if type(value) == "table" then
+		i, layer = value[1], value[2]
+	end
+	local time = Config.ResearchTime[layer or 0]
+	if not time or type(i) ~= "number" or i % 1 ~= 0 or i < 1 or i > player:GetAttribute("LabSlots") or player:GetAttribute("F" .. layer) < 1 or player:GetAttribute("R" .. i) ~= 0 or not near(player, lab.Stand2.Base, LAB_RANGE) then
 		return
 	end
 	time = math.ceil(time * (1 - 0.04 * player:GetAttribute("JLab")))
-	for i = 1, Config.LabStands do
-		if player:GetAttribute("R" .. i) == 0 then
-			add(player, "F" .. layer, -1)
-			player:SetAttribute("T" .. i, os.time() + time)
-			player:SetAttribute("R" .. i, layer)
-			showStands(player, farm)
-			notice(player, `연구 시작! {Config.clock(time)} 뒤에 부화시킬 수 있어요`, "Good")
-			return
-		end
+	add(player, "F" .. layer, -1)
+	player:SetAttribute("T" .. i, os.time() + time)
+	player:SetAttribute("R" .. i, layer)
+	notice(player, `연구 시작! {Config.clock(time)} 뒤에 부화시킬 수 있어요`, "Good")
+end
+
+-- 인큐베이터 한 개 더
+function actions.Incubator(player, farm)
+	local count = player:GetAttribute("LabSlots")
+	local cost = Config.LabCosts[count]
+	if cost and count < Config.LabStands and near(player, lab.Stand2.Base, LAB_RANGE) and pay(player, cost) then
+		player:SetAttribute("LabSlots", count + 1)
+		notice(player, `{count + 1}번 인큐베이터를 열었어요!`, "Good")
 	end
-	notice(player, "연구대가 모두 차 있어요", "Bad")
 end
 
 function actions.Hatch(player, farm, i)
@@ -195,7 +221,11 @@ function actions.Hatch(player, farm, i)
 		return
 	end
 	local layer = player:GetAttribute("R" .. i)
-	if layer == 0 or os.time() < player:GetAttribute("T" .. i) or not near(player, farm.plot.FossilLab["Stand" .. i].Base, 16) then
+	if layer == 0 or os.time() < player:GetAttribute("T" .. i) or not near(player, lab["Stand" .. i].Base, LAB_RANGE) then
+		return
+	end
+	if #farm.zoo >= Config.MaxAnimals then
+		notice(player, "동물이 너무 많아요. 동물 가방에서 몇 마리를 놓아주세요", "Bad")
 		return
 	end
 	-- 무엇이 나올지는 부화하는 순간에 정해진다
@@ -203,25 +233,26 @@ function actions.Hatch(player, farm, i)
 	local info = Config.Animals[id]
 	player:SetAttribute("R" .. i, 0)
 	player:SetAttribute("T" .. i, 0)
-	showStands(player, farm)
-	remotes.Animal:FireClient(player, i, id, layer, player:GetAttribute("A" .. id) == 0)
-	add(player, "A" .. id, 1)
-	local free = placed(player) < Config.penSlots(player:GetAttribute("AnimalSlots"))
-	if free then
-		add(player, "P" .. id, 1)
-		updateBuffs(player)
+	local size, key = Config.pickSize(random:NextNumber(), random:NextNumber(), random:NextNumber()), 1
+	for _, one in farm.zoo do
+		key = math.max(key, one.key + 1)
 	end
+	remotes.Animal:FireClient(player, i, id, layer, player:GetAttribute("A" .. id) == 0, size)
+	add(player, "A" .. id, 1)
+	local free = placed(farm) < Config.penSlots(player:GetAttribute("AnimalSlots"))
+	table.insert(farm.zoo, { key = key, id = id, size = size, placed = free })
+	saveZoo(player, farm)
 	-- 알에서 나오는 연출이 끝난 뒤에 알린다
 	task.delay(4.5, function()
 		if farms[player] ~= farm then
 			return
 		end
-		fillPen(player, farm)
+		fillPen(farm)
 		if not free then
 			notice(player, "울타리가 가득 차서 동물 가방에 넣어 뒀어요", "Good")
 		end
 	end)
-	if info.grade >= 5 then
+	if info.grade >= 7 then
 		task.delay(2, function()
 			for _, other in Players:GetPlayers() do
 				notice(other, `🎉 {player.DisplayName}님이 {Config.Grades[info.grade].name} 동물 '{info.name}' 부화!`, "Good")
@@ -230,26 +261,34 @@ function actions.Hatch(player, farm, i)
 	end
 end
 
-local function validId(id)
-	return type(id) == "number" and Config.Animals[id] ~= nil
-end
-function actions.Place(player, farm, id)
-	if not validId(id) or player:GetAttribute("P" .. id) >= player:GetAttribute("A" .. id) then
+-- key: 동물의 고유번호
+function actions.Place(player, farm, key)
+	local one = findAnimal(farm, key)
+	if not one or one.placed then
 		return
 	end
-	if placed(player) >= Config.penSlots(player:GetAttribute("AnimalSlots")) then
+	if placed(farm) >= Config.penSlots(player:GetAttribute("AnimalSlots")) then
 		notice(player, "울타리가 가득 찼어요. 다른 동물을 먼저 빼 주세요", "Bad")
 		return
 	end
-	add(player, "P" .. id, 1)
-	updateBuffs(player)
-	fillPen(player, farm)
+	one.placed = true
+	saveZoo(player, farm)
+	fillPen(farm)
 end
-function actions.Remove(player, farm, id)
-	if validId(id) and player:GetAttribute("P" .. id) > 0 then
-		add(player, "P" .. id, -1)
-		updateBuffs(player)
-		fillPen(player, farm)
+function actions.Remove(player, farm, key)
+	local one = findAnimal(farm, key)
+	if one and one.placed then
+		one.placed = false
+		saveZoo(player, farm)
+		fillPen(farm)
+	end
+end
+-- 놓아주기: 목록에서 지운다. 도감에는 남는다
+function actions.Release(player, farm, key)
+	local one, i = findAnimal(farm, key)
+	if one and not one.placed then
+		table.remove(farm.zoo, i)
+		saveZoo(player, farm)
 	end
 end
 function actions.Slots(player)

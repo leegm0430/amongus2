@@ -260,7 +260,7 @@ remotes.Income.OnClientEvent:Connect(function(kind, amount, xp)
 		return
 	end
 	if kind == "Miner" then
-		popup(plot.Depot.Base, `📦 광물 +{Config.format(amount)}`, 22, rgb(170, 205, 255))
+		popup(plot.Depot.Base, `💰 +{Config.format(amount)}`, 22, rgb(150, 240, 150))
 	else
 		local root = rootPart()
 		if root then

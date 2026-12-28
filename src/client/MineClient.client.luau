@@ -89,16 +89,33 @@ local powerText = text(wallet, UDim2.fromOffset(16, 107), UDim2.new(1, -32, 0, 2
 local powerBack = frame(wallet, UDim2.fromOffset(16, 131), UDim2.new(1, -32, 0, 10), Color3.fromRGB(60, 58, 74), 0)
 local powerFill = frame(powerBack, UDim2.new(), UDim2.fromScale(0, 1), Color3.fromRGB(255, 120, 90), 0)
 
-local upButton = button(gui, UDim2.fromOffset(16, 226), UDim2.fromOffset(112, 40), "🏠 내 공간", Color3.fromRGB(64, 140, 230), 16)
-upButton.Visible = false
-upButton.Activated:Connect(function()
-	remotes.Lift:FireServer(-1)
-end)
-local mineButton = button(gui, UDim2.fromOffset(16, 226), UDim2.fromOffset(112, 40), "⛏️ 광산", Color3.fromRGB(196, 120, 44), 16)
-mineButton.Visible = false
-mineButton.Activated:Connect(function()
-	remotes.Lift:FireServer(-2)
-end)
+-- 화면 위 가운데: 순간이동 버튼. 어디에 있든 항상 보이고, 지금 있는 곳은 하얀 테두리로 표시한다
+local travel = Instance.new("Frame")
+travel.AnchorPoint = Vector2.new(0.5, 0)
+travel.Position = UDim2.new(0.5, 0, 0, 6)
+travel.Size = UDim2.fromOffset(4 * 172 + 3 * 12, 62)
+travel.BackgroundTransparency = 1
+travel.Parent = gui
+local travelScale = Instance.new("UIScale")
+travelScale.Parent = travel
+local travelButtons = {}
+for i, info in {
+	{ "Home", "🏠 내 공간", Color3.fromRGB(64, 140, 230), -1 },
+	{ "Mine", "⛏️ 광산", Color3.fromRGB(196, 120, 44), -2 },
+	{ "Smith", "⚒️ 대장간", Color3.fromRGB(176, 66, 44), -4 },
+	{ "Street", "🏘️ 마을", Color3.fromRGB(150, 84, 160), -3 },
+} do
+	local b = button(travel, UDim2.fromOffset((i - 1) * 184, 0), UDim2.fromOffset(172, 58), info[2], info[3], 25)
+	b.Font = Enum.Font.GothamBlack
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color, stroke.Thickness = info[3]:Lerp(Color3.new(), 0.45), 3
+	stroke.Parent = b
+	b.Activated:Connect(function()
+		remotes.Lift:FireServer(info[4])
+	end)
+	travelButtons[info[1]] = { stroke = stroke, dark = stroke.Color }
+end
 local myPlace = workspace:WaitForChild("Plots"):WaitForChild(player:GetAttribute("Plot")):GetAttribute("Origin")
 
 ---------------------------------------------------------------- 엘리베이터 층 고르기
@@ -133,7 +150,7 @@ local function openLift(panel)
 		local name = layer == 0 and "🏠 내 공간" or Config.Layers[layer].name .. (layer == 1 and " (입구)" or "")
 		local here = panel:GetAttribute("Layer") == layer
 		local open = layer <= (player:GetAttribute("Deepest") or 1)
-		b.Text = here and name .. " (현재 층)" or open and name or name .. " 🔒"
+		b.Text = here and name .. " (현재 층)" or (open and name or name .. " 🔒") .. (layer > 0 and `   💪{Config.format(Config.Layers[layer].need)}` or "")
 		b.BackgroundColor3 = (here or not open) and Color3.fromRGB(70, 67, 82) or layer == 0 and Color3.fromRGB(64, 140, 230) or Config.Layers[layer].color:Lerp(Color3.new(0, 0, 0), 0.15)
 	end
 	liftMenu.Visible = true
@@ -160,14 +177,15 @@ local function refresh()
 	bagFill.Size = UDim2.fromScale(math.clamp(count / capacity, 0, 1), 1)
 	bagFill.BackgroundColor3 = count >= capacity and Color3.fromRGB(240, 80, 80) or Color3.fromRGB(255, 190, 80)
 	local power = math.max(1, get("Power"))
-	local extra = Config.totalPower(get) - power
+	local extra = get("BuffPower") + get("BookPower")
+	local total = Config.format(Config.totalPower(get))
 	local plus = extra > 0 and ` +{extra}` or ""
 	if power >= Config.MaxPower then
-		powerText.Text = `💪 힘 Lv.{power}{plus}  최대`
+		powerText.Text = `💪 힘 {total}   Lv.{power}{plus} 최대`
 		powerFill.Size = UDim2.fromScale(1, 1)
 	else
 		local need = Config.xpNeeded(power)
-		powerText.Text = `💪 힘 Lv.{power}{plus}   {Config.format(get("PowerXP"))}/{Config.format(need)}`
+		powerText.Text = `💪 힘 {total}   Lv.{power}{plus}  {math.floor(get("PowerXP") / need * 100)}%`
 		powerFill.Size = UDim2.fromScale(math.clamp(get("PowerXP") / need, 0, 1), 1)
 	end
 end
@@ -439,7 +457,11 @@ mineAction:WaitForChild("Touch").UIButton = touchButton
 
 local function layout()
 	touchButton.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	scale.Scale = math.clamp(workspace.CurrentCamera.ViewportSize.Y / 620, 0.6, 1)
+	local size = workspace.CurrentCamera.ViewportSize
+	scale.Scale = math.clamp(size.Y / 620, 0.6, 1)
+	-- 큰 화면에서는 더 크게, 좁은 화면에서는 왼쪽 정보창과 겹치지 않게
+	local room = (size.X - 2 * 262 * scale.Scale) / (724 * scale.Scale)
+	travelScale.Scale = math.clamp(math.min(size.Y / 760, room), 0.5, 1.25)
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layout)
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(layout)
@@ -476,19 +498,20 @@ RunService.PreRender:Connect(function(dt)
 		local info = Config.Layers[layer]
 		local strong = Config.canDig(get, layer)
 		local locked = layer > 1 and get("U" .. layer) ~= 1
-		local radius = Config.dig(Config.totalPower(get), layer)
+		local total = Config.totalPower(get)
+		local radius, strength = Config.dig(total, layer)
 		marker.Color = strong and Color3.fromRGB(255, 235, 150) or Color3.fromRGB(255, 80, 80)
 		marker.Position = position
 		marker.Size = Vector3.one * radius * (0.8 - punch * 0.3)
-		groundText.Text = strong and info.ground or locked and `🔒 {info.name} 해금 필요` or `{info.ground} 🔒 곡괭이가 약해요`
-		groundText.TextColor3 = strong and WHITE or Color3.fromRGB(255, 110, 100)
+		groundText.Text = strong and `{info.ground}  💪{Config.format(total)}/{Config.format(info.need)}` or locked and `🔒 {info.name} 해금 필요` or `{info.ground} 🔒 곡괭이가 약해요`
+		groundText.TextColor3 = strong and (strength > 0.6 and WHITE or strength > 0.15 and Color3.fromRGB(255, 214, 110) or Color3.fromRGB(255, 150, 80)) or Color3.fromRGB(255, 110, 100)
 		if mineAction:GetState() and now >= nextSwing then
 			nextSwing = now + Config.swingTime(get)
 			punch = 1
 			remotes.Mine:FireServer(position)
 			Field.dig(position, layer)
 			swing(humanoid)
-			debris(position + (root.Position - position).Unit * 1.5, info.color, strong and math.min(12, math.floor(radius * 1.5)) or 2)
+			debris(position + (root.Position - position).Unit * 1.5, info.color, strong and math.clamp(math.floor(radius * 1.5 * math.sqrt(strength)), 3, 12) or 2)
 		end
 	end
 
@@ -498,13 +521,15 @@ RunService.PreRender:Connect(function(dt)
 	end
 	local kind, place = Map.find(root.Position)
 	local below = kind ~= nil
-	depthText.Text = below and `깊이 {math.max(0, math.floor(3 - root.Position.Y))}m  {kind == "Entry" and "광산 입구" or Config.Layers[place].name .. (kind == "Room" and " 방" or "")}` or "지상"
-	-- 내 공간 안에서는 내 공간 버튼을, 광산 안에서는 광산 버튼을 숨긴다
+	depthText.Text = below and `{math.max(0, math.floor(3 - root.Position.Y))}m  {kind == "Entry" and "광산 입구" or Config.Layers[place].name .. (kind == "Room" and " 방" or "")}{kind ~= "Entry" and `  권장 💪{Config.format(Config.Layers[place].need)}` or ""}` or "지상"
+	-- 지금 있는 곳의 순간이동 버튼에 하얀 테두리를 두른다
 	local spot = myPlace:PointToObjectSpace(root.Position)
 	local home = not below and math.abs(spot.X) < 52 and spot.Z > -108
-	upButton.Visible = not home
-	mineButton.Visible = not below
-	mineButton.Position = UDim2.fromOffset(home and 16 or 134, 226)
+	local side = not below and root.Position.Z < 0 and math.abs(root.Position.X) > Map.EntryHalf and math.abs(root.Position.X) < 190
+	local here = below and "Mine" or home and "Home" or side and (root.Position.X > 0 and "Street" or "Smith")
+	for name, one in travelButtons do
+		one.stroke.Color = name == here and WHITE or one.dark
+	end
 
 	if liftMenu.Visible and (not liftPanel or not liftPanel.Parent or (liftPanel.Position - root.Position).Magnitude > 17) then
 		liftMenu.Visible = false

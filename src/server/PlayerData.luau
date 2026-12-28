@@ -22,6 +22,7 @@ PlayerData.Defaults = {
 -- Bag광물: 가방에 든 수, Ore광물: 보관함에 든 수
 -- Slot자리: 그 자리에서 일하는 광부 번호, Gear자리: 그 광부가 든 곡괭이 번호
 PlayerData.Defaults.Coin = 0
+PlayerData.Defaults.RollV = 2 -- 뽑기 개편 뒤의 기록이라는 표시
 for id in Config.Pickaxes do
 	PlayerData.Defaults["Pick" .. id] = id == 1 and 1 or 0
 end
@@ -44,7 +45,10 @@ end
 for grade in Config.StealProducts do
 	PlayerData.Defaults["S" .. grade] = 0
 end
--- F층: 연구 전 화석 수, R자리/T자리: 연구 중인 화석의 층과 끝나는 시각, A번호: 가진 동물, P번호: 울타리에 넣은 수
+-- F층: 연구 전 화석 수, R자리/T자리: 연구 중인 화석의 층과 끝나는 시각, LabSlots: 인큐베이터 수
+-- A번호: 지금까지 부화한 수(도감), Zoo: 가진 동물 목록(Config.readZoo)
+PlayerData.Defaults.LabSlots = 1
+PlayerData.Defaults.Zoo = ""
 PlayerData.Defaults.AnimalSlots = 1
 for layer in Config.ResearchTime do
 	PlayerData.Defaults["F" .. layer] = 0
@@ -55,7 +59,6 @@ for i = 1, Config.LabStands do
 end
 for id in Config.Animals do
 	PlayerData.Defaults["A" .. id] = 0
-	PlayerData.Defaults["P" .. id] = 0
 end
 -- M번호: 가진 수, E번호: 그중 일하러 보낸 수
 for id in Config.Miners do
@@ -109,6 +112,31 @@ local function apply(player, data)
 		data.Cash = (data.Cash or 0) + (data.BagValue or 0) + (data.Stock or 0)
 		data.BagCount, data.BagValue = 0, 0
 	end
+	-- 뽑기 개편: 걷는 속도는 예전 빠르기보다 느려지지 않는 단계로, 한 번에 뽑는 수는 가장 가까운 단계로 옮긴다
+	if data and data.RollV == nil and data.MinerSpeed then
+		data = table.clone(data)
+		local speed, level = 11 * (1 + 0.12 * (data.MinerSpeed - 1)), 1
+		while level < Config.MinerUpgrades.Speed.max and Config.minerSpeed(level) < speed - 0.001 do
+			level += 1
+		end
+		data.MinerSpeed = level
+		data.MinerRolls = ({ 1, 2, 3, 5, 5 })[data.MinerRolls or 1] or 5
+		data.RollV = 2
+	end
+	-- 크기가 없던 동물은 모두 100% 크기로 옮기고, 쓰고 있던 인큐베이터는 그대로 둔다
+	if data and data.Zoo == nil and data.A1 ~= nil then
+		data = table.clone(data)
+		local list = {}
+		for id in Config.Animals do
+			for n = 1, data["A" .. id] or 0 do
+				if #list < Config.MaxAnimals then
+					table.insert(list, { key = #list + 1, id = id, size = 100, placed = n <= (data["P" .. id] or 0) })
+				end
+			end
+		end
+		data.Zoo = Config.writeZoo(list)
+		data.LabSlots = (data.R3 or 0) > 0 and 3 or (data.R2 or 0) > 0 and 2 or 1
+	end
 	-- 뽑기가 생기기 전에 고용한 광부는 일반 등급으로 옮긴다
 	if data and data.Own1 == nil and type(data.Miners) == "number" then
 		data = table.clone(data)
@@ -128,7 +156,7 @@ local function apply(player, data)
 	end
 	for name, default in PlayerData.Defaults do
 		local value = data and data[name]
-		player:SetAttribute(name, type(value) == "number" and value == value and value or default)
+		player:SetAttribute(name, type(value) == type(default) and value == value and value or default)
 	end
 end
 

@@ -24,22 +24,22 @@ Config.Ores = {
 	Star = { name = "별의 조각", value = 19000, color = rgb(246, 210, 104), shine = true },
 }
 
--- need: 이 층을 한 번에 시원하게 캐는 힘(내 힘 + 곡괭이 힘). 모자라면 좁고 약하게 파인다.
+-- need: 이 층을 한 번에 시원하게 캐는 힘(Config.totalPower). 모자란 비율만큼 여러 번 내려쳐야 한다. 층마다 두세 배씩 단단해진다.
 -- ores: { 광물, 비율 }, 마지막이 그 지층의 대표 광물. xp: 한 번 캘 때 얻는 힘 경험치
 Config.Layers = {
-	{ name = "흙층", ground = "흙", material = Enum.Material.Ground, color = rgb(128, 90, 58), need = 6, xp = 1, ores = { { "Coal", 1 } } },
-	{ name = "모래암층", ground = "모래암", material = Enum.Material.Sandstone, color = rgb(206, 166, 112), need = 14, xp = 2, ores = { { "Coal", 0.25 }, { "Copper", 0.75 } } },
-	{ name = "돌층", ground = "돌", material = Enum.Material.Slate, color = rgb(128, 132, 144), need = 24, xp = 4, ores = { { "Copper", 0.25 }, { "Iron", 0.75 } } },
-	{ name = "화강암층", ground = "화강암", material = Enum.Material.Rock, color = rgb(98, 96, 106), need = 33, xp = 7, ores = { { "Iron", 0.25 }, { "Silver", 0.75 } } },
-	{ name = "현무암층", ground = "현무암", material = Enum.Material.Basalt, color = rgb(66, 56, 90), need = 43, xp = 12, ores = { { "Silver", 0.25 }, { "Gold", 0.75 } } },
-	{ name = "수정층", ground = "수정암", material = Enum.Material.Glacier, color = rgb(120, 196, 232), need = 53, xp = 20, ores = { { "Gold", 0.3 }, { "Diamond", 0.7 } } },
-	{ name = "용암층", ground = "굳은 용암", material = Enum.Material.CrackedLava, color = rgb(190, 82, 48), need = 63, xp = 34, ores = { { "Diamond", 0.25 }, { "Ruby", 0.75 } } },
-	{ name = "흑요석층", ground = "흑요석", material = Enum.Material.Ice, color = rgb(78, 52, 124), need = 74, xp = 58, ores = { { "Ruby", 0.25 }, { "Amethyst", 0.75 } } },
-	{ name = "지구핵", ground = "핵 결정", material = Enum.Material.Salt, color = rgb(164, 112, 68), need = 86, xp = 100, ores = { { "Amethyst", 0.3 }, { "Star", 0.7 } } },
+	{ name = "흙층", ground = "흙", material = Enum.Material.Ground, color = rgb(128, 90, 58), need = 8, xp = 1, ores = { { "Coal", 1 } } },
+	{ name = "모래암층", ground = "모래암", material = Enum.Material.Sandstone, color = rgb(206, 166, 112), need = 27, xp = 2, ores = { { "Coal", 0.25 }, { "Copper", 0.75 } } },
+	{ name = "돌층", ground = "돌", material = Enum.Material.Slate, color = rgb(128, 132, 144), need = 68, xp = 4, ores = { { "Copper", 0.25 }, { "Iron", 0.75 } } },
+	{ name = "화강암층", ground = "화강암", material = Enum.Material.Rock, color = rgb(98, 96, 106), need = 165, xp = 7, ores = { { "Iron", 0.25 }, { "Silver", 0.75 } } },
+	{ name = "현무암층", ground = "현무암", material = Enum.Material.Basalt, color = rgb(66, 56, 90), need = 370, xp = 12, ores = { { "Silver", 0.25 }, { "Gold", 0.75 } } },
+	{ name = "수정층", ground = "수정암", material = Enum.Material.Glacier, color = rgb(120, 196, 232), need = 880, xp = 20, ores = { { "Gold", 0.3 }, { "Diamond", 0.7 } } },
+	{ name = "용암층", ground = "굳은 용암", material = Enum.Material.CrackedLava, color = rgb(190, 82, 48), need = 1900, xp = 34, ores = { { "Diamond", 0.25 }, { "Ruby", 0.75 } } },
+	{ name = "흑요석층", ground = "흑요석", material = Enum.Material.Ice, color = rgb(78, 52, 124), need = 4000, xp = 58, ores = { { "Ruby", 0.25 }, { "Amethyst", 0.75 } } },
+	{ name = "지구핵", ground = "핵 결정", material = Enum.Material.Salt, color = rgb(164, 112, 68), need = 8600, xp = 100, ores = { { "Amethyst", 0.3 }, { "Star", 0.7 } } },
 }
 
 -- 층마다 흙벽 앞에서 한 번 내는 해금 값. 첫 층은 처음부터 열려 있다
-Config.LayerCosts = { 0, 400, 2500, 14000, 65000, 300000, 1300000, 6500000, 28000000 }
+Config.LayerCosts = { 0, 400, 3000, 20000, 110000, 650000, 3500000, 20000000, 100000000 }
 
 -- 재련 재료. 낮은 등급부터 1~9
 Config.OreOrder = { "Coal", "Copper", "Iron", "Silver", "Gold", "Diamond", "Ruby", "Amethyst", "Star" }
@@ -49,22 +49,25 @@ for rank, id in Config.OreOrder do
 end
 
 -- 곡괭이 등급. 등급 번호만큼 깊은 층까지 캘 수 있다(9등급부터는 모든 층)
+-- power: 내 힘에 곱하는 값, speed: 공격 속도, pay: 광부가 들었을 때 벌이에 곱하는 값.
+-- 한 등급 오르는 폭이 아래 PickKinds의 폭보다 늘 커서, 높은 등급은 무조건 더 좋다
 Config.PickGrades = {
-	{ name = "일반", color = rgb(196, 202, 212), power = 0 },
-	{ name = "고급", color = rgb(104, 214, 112), power = 6 },
-	{ name = "희귀", color = rgb(84, 164, 255), power = 12 },
-	{ name = "영웅", color = rgb(188, 110, 255), power = 18 },
-	{ name = "전설", color = rgb(255, 190, 48), power = 24 },
-	{ name = "신화", color = rgb(255, 82, 100), power = 30 },
-	{ name = "초월", color = rgb(255, 128, 40), power = 36 },
-	{ name = "천상", color = rgb(120, 236, 255), power = 44 },
-	{ name = "우주", color = rgb(255, 120, 230), power = 52 },
-	{ name = "절대", color = rgb(255, 250, 190), power = 62 },
+	{ name = "일반", color = rgb(196, 202, 212), power = 1, speed = 1, pay = 1.2 },
+	{ name = "고급", color = rgb(104, 214, 112), power = 1.8, speed = 1.2, pay = 1.65 },
+	{ name = "희귀", color = rgb(84, 164, 255), power = 3.2, speed = 1.4, pay = 2.3 },
+	{ name = "영웅", color = rgb(188, 110, 255), power = 5.8, speed = 1.6, pay = 3.2 },
+	{ name = "전설", color = rgb(255, 190, 48), power = 10, speed = 1.8, pay = 4.5 },
+	{ name = "신화", color = rgb(255, 82, 100), power = 19, speed = 2, pay = 6.3 },
+	{ name = "초월", color = rgb(255, 128, 40), power = 34, speed = 2.25, pay = 9 },
+	{ name = "천상", color = rgb(120, 236, 255), power = 60, speed = 2.5, pay = 12.5 },
+	{ name = "우주", color = rgb(255, 120, 230), power = 110, speed = 2.75, pay = 17.5 },
+	{ name = "절대", color = rgb(255, 250, 190), power = 200, speed = 3, pay = 25 },
 }
--- 같은 등급 안의 여섯 종류. power, speed: 더해지는 힘과 공격 속도, weight: 나올 비율
+-- 같은 등급 안의 여섯 종류. 뒤로 갈수록 좋고, 좋을수록 드물게 나온다.
+-- power: 등급의 힘에 곱하는 값, speed: 더해지는 공격 속도, weight: 나올 비율, boost: 광부가 들었을 때 벌이에 곱해지는 값
 Config.PickKinds = {
-	{ power = 0, speed = 0, weight = 30 }, { power = 0, speed = 0.12, weight = 22 }, { power = 3, speed = 0, weight = 18 },
-	{ power = 2, speed = 0.1, weight = 14 }, { power = 2, speed = 0.22, weight = 10 }, { power = 6, speed = 0.15, weight = 6 },
+	{ power = 1, speed = 0, weight = 40, boost = 1 }, { power = 1.08, speed = 0.03, weight = 25, boost = 1.05 }, { power = 1.16, speed = 0.06, weight = 16, boost = 1.1 },
+	{ power = 1.25, speed = 0.09, weight = 10, boost = 1.16 }, { power = 1.35, speed = 0.13, weight = 6, boost = 1.22 }, { power = 1.5, speed = 0.18, weight = 3, boost = 1.3 },
 }
 local PICKS = {
 	{ { "나무", rgb(160, 116, 72), rgb(120, 200, 90) }, { "대나무", rgb(150, 190, 84), rgb(230, 240, 160) }, { "참나무", rgb(124, 82, 46), rgb(230, 190, 120) }, { "뼈", rgb(236, 228, 206), rgb(190, 60, 60) }, { "사슴뿔", rgb(196, 160, 116), rgb(250, 236, 200) }, { "화석", rgb(206, 190, 158), rgb(120, 210, 200) } },
@@ -82,10 +85,11 @@ local PICKS = {
 Config.Pickaxes = {}
 for grade, list in PICKS do
 	for kind, info in list do
-		local power = Config.PickGrades[grade].power + Config.PickKinds[kind].power
+		local power = Config.PickGrades[grade].power * Config.PickKinds[kind].power
+		local unit = power < 10 and 100 or power < 100 and 10 or 1
 		table.insert(Config.Pickaxes, {
 			name = info[1] .. " 곡괭이", grade = grade, kind = kind, tier = math.min(grade, #Config.Layers), color = info[2], gem = info[3],
-			power = power, speed = math.floor((1 + power * 0.0275 + Config.PickKinds[kind].speed) * 100 + 0.5) / 100,
+			power = math.floor(power * unit + 0.5) / unit, speed = math.floor((Config.PickGrades[grade].speed + Config.PickKinds[kind].speed) * 100 + 0.5) / 100,
 		})
 	end
 end
@@ -123,7 +127,7 @@ function Config.forgeChances(ores)
 	end
 	return chances
 end
--- 여섯 종류의 확률(합계 100). 서로 다른 광물을 섞을수록 뒤쪽의 좋은 종류가 잘 나온다
+-- 여섯 종류의 확률(합계 100). 서로 다른 광물을 섞을수록 뒤쪽의 좋은 종류가 조금 더 잘 나온다(그래도 좋은 종류일수록 드물다)
 function Config.forgeKinds(ores)
 	local seen, count = {}, 0
 	for _, id in ores do
@@ -134,7 +138,7 @@ function Config.forgeKinds(ores)
 	end
 	local weights, total = {}, 0
 	for kind, info in Config.PickKinds do
-		weights[kind] = info.weight * (1 + 0.1 * (count - 1)) ^ (kind - 1)
+		weights[kind] = info.weight * (1 + 0.08 * (count - 1)) ^ (kind - 1)
 		total += weights[kind]
 	end
 	for kind in weights do
@@ -167,11 +171,20 @@ function Config.gearBoost(id)
 	if not info then
 		return 1, 1
 	end
-	return 1.1 + info.power * 0.03, 1 + (info.speed - 1) * 0.25
+	return Config.PickGrades[info.grade].pay * Config.PickKinds[info.kind].boost, 1 + (info.speed - 1) * 0.25
+end
+-- 광부에게 주었을 때의 크기. 광부에게 나눠 줄 순서를 정할 때 쓴다
+function Config.gearScore(id)
+	local pay, quick = Config.gearBoost(id)
+	return pay * quick
+end
+function Config.gearText(id)
+	local pay, quick = Config.gearBoost(id)
+	return string.format(pay < 10 and "💰x%.2f ⚡x%.2f" or "💰x%.1f ⚡x%.2f", pay, quick)
 end
 -- 자동 배치에서 줄 세울 때 쓰는 값
 function Config.pickScore(id)
-	return Config.Pickaxes[id].power + Config.Pickaxes[id].speed * 12
+	return Config.Pickaxes[id].power * Config.Pickaxes[id].speed
 end
 -- 이 곡괭이를 쓰고 있는 사람 수(나와 광부). 하나는 한 명만 쓸 수 있다
 function Config.pickUsed(get, id)
@@ -203,8 +216,10 @@ end
 function Config.swingTime(get)
 	return Config.SwingTime / pickaxe(get).speed
 end
+-- (기본 5 + 힘 레벨 + 동물 + 도감) x 곡괭이
+Config.BasePower = 5
 function Config.totalPower(get)
-	return math.max(1, get("Power") or 1) + (get("BuffPower") or 0) + pickaxe(get).power
+	return math.floor((Config.BasePower + math.max(1, get("Power") or 1) + (get("BuffPower") or 0) + (get("BookPower") or 0)) * pickaxe(get).power + 0.5)
 end
 function Config.canDig(get, layer)
 	return (layer == 1 or get("U" .. layer) == 1) and pickaxe(get).tier >= layer
@@ -237,23 +252,42 @@ Config.MinerNeedLayer = 2
 Config.MinerDigTime = 12 -- 아래에서 캐는 시간(초)
 Config.BoardReach = 48 -- 게시판 버튼을 누를 수 있는 거리
 
--- 행운이 start단계를 넘으면 그 등급이 0%에서 시작해 단계마다 step%씩 cap%까지 오른다. 나머지는 모두 일반이다.
+-- power: 벌이 배수, price: 같은 등급에서 가장 싼 광부의 값. 확률은 아래 LUCK 표에 있다
 Config.Grades = {
 	{ name = "일반", power = 1, price = 300, color = rgb(196, 202, 212) },
-	{ name = "고급", power = 2, price = 2500, start = 1, step = 2.5, cap = 35, color = rgb(104, 214, 112) },
-	{ name = "희귀", power = 4, price = 20000, start = 9, step = 1.5, cap = 24, color = rgb(84, 164, 255) },
-	{ name = "영웅", power = 9, price = 150000, start = 17, step = 0.8, cap = 12, color = rgb(188, 110, 255) },
-	{ name = "전설", power = 22, price = 1200000, start = 25, step = 0.25, cap = 4, color = rgb(255, 190, 48) },
-	{ name = "신화", power = 60, price = 12000000, start = 33, step = 0.05, cap = 0.4, color = rgb(255, 82, 100) },
+	{ name = "고급", power = 1.9, price = 2500, color = rgb(104, 214, 112) },
+	{ name = "희귀", power = 3.6, price = 18000, color = rgb(84, 164, 255) },
+	{ name = "영웅", power = 7, price = 120000, color = rgb(188, 110, 255) },
+	{ name = "전설", power = 14, price = 800000, color = rgb(255, 190, 48) },
+	{ name = "신화", power = 28, price = 7000000, color = rgb(255, 82, 100) },
+	{ name = "초월", power = 52, price = 40000000, color = rgb(255, 128, 40) },
+	{ name = "천상", power = 95, price = 150000000, color = rgb(120, 236, 255) },
+	{ name = "우주", power = 170, price = 500000000, color = rgb(255, 120, 230) },
+	{ name = "절대", power = 300, price = 1500000000, color = rgb(255, 250, 190) },
+}
+-- 행운 단계마다 등급이 나올 확률(%). 표에 없는 단계는 앞뒤 줄 사이를 고르게 잇는다.
+-- 단계가 오르면 낮은 등급은 줄어들다가 0이 되어 더는 나오지 않는다
+local LUCK = {
+	{ 1, { 100, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	{ 11, { 62, 35, 3, 0, 0, 0, 0, 0, 0, 0 } },
+	{ 21, { 30, 45, 22, 3, 0, 0, 0, 0, 0, 0 } },
+	{ 31, { 10, 38, 38, 12.5, 1.5, 0, 0, 0, 0, 0 } },
+	{ 41, { 0, 22, 43, 28, 6.4, 0.6, 0, 0, 0, 0 } },
+	{ 51, { 0, 8, 35, 40, 14.5, 2.4, 0.1, 0, 0, 0 } },
+	{ 61, { 0, 0, 20, 42, 29, 8, 0.95, 0.05, 0, 0 } },
+	{ 71, { 0, 0, 6, 32, 40, 18, 3.6, 0.38, 0.02, 0 } },
+	{ 81, { 0, 0, 0, 18, 41, 30, 9.2, 1.6, 0.19, 0.01 } },
+	{ 91, { 0, 0, 0, 6, 32, 40, 17, 4.3, 0.65, 0.05 } },
+	{ 100, { 0, 0, 0, 0, 20, 42, 27, 9, 1.8, 0.2 } },
 }
 
--- 같은 등급 안의 다섯 광부. weight는 등급이 정해진 뒤 뽑힐 비율(%)
+-- 같은 등급 안의 다섯 광부. 뒤로 갈수록 좋고, 좋을수록 드물게 나온다. weight는 등급이 정해진 뒤 뽑힐 비율(%)
 local KINDS = {
-	{ power = 1, speed = 1, price = 1, weight = 30 },
-	{ power = 0.9, speed = 1.25, price = 1.3, weight = 25 },
-	{ power = 1.4, speed = 0.9, price = 1.6, weight = 20 },
-	{ power = 1.2, speed = 1.2, price = 2.1, weight = 15 },
-	{ power = 1.6, speed = 1.1, price = 2.8, weight = 10 },
+	{ power = 1, speed = 1, price = 1, weight = 42 },
+	{ power = 0.9, speed = 1.25, price = 1.3, weight = 27 },
+	{ power = 1.4, speed = 0.9, price = 1.6, weight = 17 },
+	{ power = 1.2, speed = 1.2, price = 2.1, weight = 10 },
+	{ power = 1.6, speed = 1.1, price = 2.8, weight = 4 },
 }
 local NAMES = {
 	{ "신입 광부", "날쌘 견습생", "뚝심 아저씨", "야간반 광부", "베테랑 광부" },
@@ -262,8 +296,12 @@ local NAMES = {
 	{ "해골 광부", "해적 선장", "바위 기사", "보석 마법사", "사막의 왕자" },
 	{ "용암 거인", "천둥 질주자", "황금 임금님", "얼음 여왕", "우주 비행사" },
 	{ "별의 수호자", "그림자 군주", "용의 후예", "시간 여행자", "지구핵의 주인" },
+	{ "폭풍의 검객", "해골 대제", "심해의 지배자", "태양의 사제", "달빛 암살자" },
+	{ "천공의 기사", "구름 위의 현자", "유성 사냥꾼", "은하 마법사", "빛의 대천사" },
+	{ "블랙홀 탐험가", "혜성 기사단장", "성운의 여제", "차원 여행자", "은하 황제" },
+	{ "창세의 대장장이", "무한의 군주", "태초의 거인", "종말의 용왕", "절대자 광부" },
 }
--- id는 1~30. power: 벌이 배수, speed: 걷고 캐는 빠르기
+-- id는 1~50. power: 벌이 배수, speed: 걷고 캐는 빠르기
 Config.Miners = {}
 for grade, names in NAMES do
 	for kind, name in names do
@@ -283,25 +321,32 @@ function Config.minerValue(id)
 	return Config.Miners[id].power * Config.Miners[id].speed
 end
 
-Config.RollCounts = { 1, 2, 3, 5, 10 } -- 한 번에 뽑는 수
-Config.RollTime = 1.8 -- 뽑기 사이의 간격(초)
+Config.RollCounts = { 1, 2, 3, 4, 5 } -- 한 번에 뽑는 수
+Config.RollTime = 2.9 -- 뽑기 사이의 간격(초)
 
 -- Slots: 함께 일하는 광부 수, Speed: 걷는 속도와 엘리베이터, Luck: 높은 등급 확률, Rolls: 한 번에 뽑는 수
 Config.MinerUpgrades = {
-	Slots = { attribute = "MinerSlots", board = "HireBoard", costs = { 1500, 8000, 50000, 300000, 2000000, 12000000 } },
-	Speed = { attribute = "MinerSpeed", board = "HireBoard", cost = 1000, growth = 2.1, max = 10 },
-	Luck = { attribute = "MinerLuck", board = "LuckBoard", cost = 300, growth = 1.32, max = 41 },
-	Rolls = { attribute = "MinerRolls", board = "LuckBoard", costs = { 2000, 15000, 150000, 1500000 } },
+	-- 두 명에서 시작해 스무 명까지
+	Slots = { attribute = "MinerSlots", board = "HireBoard", costs = { 1500, 8000, 50000, 300000, 2000000, 12000000, 30000000, 60000000, 110000000, 200000000, 350000000, 600000000, 1e9, 1.7e9, 2.8e9, 4.5e9, 7e9, 1.1e10 } },
+	-- soft단계부터는 값이 growth2배씩만 오른다
+	Speed = { attribute = "MinerSpeed", board = "HireBoard", cost = 200, growth = 1.3, max = 50 },
+	Luck = { attribute = "MinerLuck", board = "LuckBoard", cost = 300, growth = 1.32, soft = 39, growth2 = 1.11, max = 100 },
+	Rolls = { attribute = "MinerRolls", board = "LuckBoard", costs = { 50000, 1000000, 25000000, 500000000 } },
 }
 function Config.minerCost(kind, level)
 	local info = Config.MinerUpgrades[kind]
 	if info.costs then
 		return info.costs[level]
 	end
-	return level < info.max and math.floor(info.cost * info.growth ^ (level - 1) / 10 + 0.5) * 10 or nil
+	if level >= info.max then
+		return nil
+	end
+	local step, soft = level - 1, info.soft or math.huge
+	return math.floor(info.cost * info.growth ^ math.min(step, soft) * (info.growth2 or 1) ^ math.max(0, step - soft) / 10 + 0.5) * 10
 end
+-- 걷는 속도: 1단계 7에서 마지막 단계 22.88까지 고르게 오른다
 function Config.minerSpeed(level)
-	return 11 * (1 + 0.12 * (level - 1))
+	return 7 + (22.88 - 7) * (level - 1) / (Config.MinerUpgrades.Speed.max - 1)
 end
 function Config.minerSlots(level)
 	return level + 1
@@ -311,26 +356,46 @@ Config.MaxSlots = Config.minerSlots(#Config.MinerUpgrades.Slots.costs + 1)
 
 -- 등급별 확률(합계 100)
 function Config.gradeChances(luckLevel)
-	local chances, rest = {}, 100
-	for i = #Config.Grades, 2, -1 do
-		local info = Config.Grades[i]
-		chances[i] = math.clamp((luckLevel - info.start) * info.step, 0, info.cap)
-		rest -= chances[i]
+	luckLevel = math.clamp(luckLevel, 1, LUCK[#LUCK][1])
+	local chances = {}
+	for i = 2, #LUCK do
+		local from, to = LUCK[i - 1], LUCK[i]
+		if luckLevel <= to[1] then
+			local a = (luckLevel - from[1]) / (to[1] - from[1])
+			for grade in Config.Grades do
+				chances[grade] = from[2][grade] * (1 - a) + to[2][grade] * a
+			end
+			break
+		end
 	end
-	chances[1] = rest
 	return chances
+end
+-- 등급이 처음 나오는 행운 단계와, 더는 나오지 않는 단계(끝까지 나오면 nil)
+function Config.gradeRange(grade)
+	local first, gone
+	for level = 1, LUCK[#LUCK][1] do
+		local on = Config.gradeChances(level)[grade] > 0
+		if on then
+			first = first or level
+		elseif first and not gone then
+			gone = level
+		end
+	end
+	return first, gone
 end
 
 -- 0~1 난수 두 개로 광부 id를 고른다
 function Config.pickMiner(luckLevel, a, b)
 	local grade, value = 1, a * 100
 	local chances = Config.gradeChances(luckLevel)
-	for i = #chances, 2, -1 do
-		if value < chances[i] then
+	for i = #chances, 1, -1 do
+		if chances[i] > 0 then
 			grade = i
-			break
+			if value < chances[i] then
+				break
+			end
+			value -= chances[i]
 		end
-		value -= chances[i]
 	end
 	local kind, left = #KINDS, b * 100
 	for i, info in KINDS do
@@ -348,25 +413,26 @@ Config.FossilLayer = 3
 Config.LabLayer = 3 -- 돌층을 캘 수 있게 되면 연구소가 열린다
 Config.FossilChance = 0.0135
 Config.ResearchTime = { [3] = 60, [4] = 120, [5] = 180, [6] = 360, [7] = 720, [8] = 1200, [9] = 1800 } -- 연구 시간(초). 게임을 꺼도 흐른다
-Config.LabStands = 3 -- 동시에 연구할 수 있는 수
--- 화석을 얻은 층마다 등급이 나올 확률(%): 일반, 고급, 희귀, 영웅, 전설, 신화
+Config.LabStands = 3 -- 인큐베이터를 늘릴 수 있는 최대 수. 처음에는 1개
+Config.LabCosts = { 150000, 3000000 } -- 2번째, 3번째 인큐베이터 값
+-- 화석을 얻은 층마다 등급이 나올 확률(%). 등급 순서
 Config.FossilGrades = {
-	[3] = { 85, 14, 1, 0, 0, 0 },
-	[4] = { 74, 22, 4, 0, 0, 0 },
-	[5] = { 62, 28, 9, 1, 0, 0 },
-	[6] = { 38, 36, 20, 5.5, 0.5, 0 },
-	[7] = { 18, 34, 30, 14.5, 3.3, 0.2 },
-	[8] = { 5, 22, 36, 27, 9, 1 },
-	[9] = { 0, 10, 30, 37, 19, 4 },
+	[3] = { 85, 14, 1, 0, 0, 0, 0, 0, 0, 0 },
+	[4] = { 74, 22, 4, 0, 0, 0, 0, 0, 0, 0 },
+	[5] = { 62, 28, 9, 1, 0, 0, 0, 0, 0, 0 },
+	[6] = { 38, 36, 20, 5.5, 0.5, 0, 0, 0, 0, 0 },
+	[7] = { 16, 33, 30, 15, 4.5, 1.3, 0.2, 0, 0, 0 },
+	[8] = { 4, 18, 32, 27, 13, 4.5, 1.3, 0.2, 0, 0 },
+	[9] = { 0, 5, 20, 30, 24, 13, 5.5, 2, 0.45, 0.05 },
 }
 
--- 동물 버프. 등급마다 다섯 마리가 버프 하나씩을 맡는다. values는 등급 순서
+-- 동물 버프. 등급마다 다섯 마리가 버프 하나씩을 맡는다. values는 등급 순서(크기 100%일 때)
 Config.Buffs = {
-	{ key = "BuffOre", name = "광물 추가 확률", icon = "💎", values = { 0.05, 0.08, 0.13, 0.2, 0.32, 0.5 }, percent = true },
-	{ key = "BuffSpeed", name = "이동속도", icon = "👟", values = { 1, 2, 3, 4, 6, 8 } },
-	{ key = "BuffPower", name = "힘", icon = "💪", values = { 1, 2, 3, 4, 5, 7 } },
-	{ key = "BuffMoney", name = "돈", icon = "💰", values = { 0.05, 0.1, 0.16, 0.25, 0.4, 0.7 }, percent = true },
-	{ key = "BuffBag", name = "가방", icon = "🎒", values = { 4, 8, 14, 22, 35, 60 }, unit = "칸" },
+	{ key = "BuffOre", name = "광물 추가", icon = "💎", values = { 0.05, 0.08, 0.13, 0.2, 0.32, 0.5, 0.62, 0.76, 0.95, 1.2 }, percent = true },
+	{ key = "BuffSpeed", name = "이동속도", icon = "👟", values = { 1, 2, 3, 4, 6, 8, 9, 10, 12, 14 }, max = 60 },
+	{ key = "BuffPower", name = "힘", icon = "💪", values = { 1, 2, 3, 4, 5, 7, 9, 11, 14, 18 } },
+	{ key = "BuffMoney", name = "돈", icon = "💰", values = { 0.05, 0.1, 0.16, 0.25, 0.4, 0.7, 0.85, 1, 1.2, 1.5 }, percent = true },
+	{ key = "BuffBag", name = "가방", icon = "🎒", values = { 4, 8, 14, 22, 35, 60, 80, 105, 140, 200 }, unit = "칸" },
 }
 local ANIMALS = {
 	{ "삼엽충", "콤프소그나투스", "프로토케라톱스", "암모나이트", "디플로카울루스" },
@@ -375,8 +441,12 @@ local ANIMALS = {
 	{ "바리오닉스", "프테라노돈", "스피노사우루스", "검치호랑이", "매머드" },
 	{ "기가노토사우루스", "케찰코아틀루스", "티라노사우루스", "황금뿔 사슴", "브라키오사우루스" },
 	{ "수정 드래곤", "번개 그리핀", "용암 드래곤", "황금 불사조", "우주 거북" },
+	{ "폭풍 고래", "그림자 늑대", "불꽃 사자", "비취 이무기", "강철 코뿔소" },
+	{ "천공 해파리", "구름 페가수스", "빛의 거신 곰", "오로라 여우", "별빛 산호거북" },
+	{ "블랙홀 문어", "혜성 치타", "은하 용", "성운 공작", "행성 코끼리" },
+	{ "창세의 용", "시간의 기린", "종말의 베헤모스", "황금 봉황제", "세계를 진 거북" },
 }
-Config.Animals = {} -- id는 1~30
+Config.Animals = {} -- id는 1~50
 for grade, names in ANIMALS do
 	for buff, name in names do
 		table.insert(Config.Animals, { name = name, grade = grade, buff = buff, value = Config.Buffs[buff].values[grade] })
@@ -384,7 +454,49 @@ for grade, names in ANIMALS do
 end
 function Config.buffText(buff, value)
 	local info = Config.Buffs[buff]
-	return `{info.icon} {info.name} +{info.percent and math.floor(value * 100 + 0.5) .. "%" or value .. (info.unit or "")}`
+	return `{info.icon} {info.name} +{info.percent and math.floor(value * 100 + 0.5) .. "%" or string.format("%g", math.floor(value * 10 + 0.5) / 10) .. (info.unit or "")}`
+end
+-- 동물마다 크기(%)가 다르고, 크기만큼 버프가 커지거나 작아진다
+Config.MaxAnimals = 200 -- 가질 수 있는 동물 수
+function Config.animalValue(id, size)
+	return Config.Animals[id].value * size / 100
+end
+-- 0~1 난수 세 개로 크기를 정한다. 보통은 60~200%(평균 130%), 가끔 아주 큰 동물(200~300%)이 나온다
+function Config.pickSize(a, b, c)
+	if c < 0.06 then
+		return math.floor(200 + 100 * a * math.sqrt(b) + 0.5)
+	end
+	return math.floor(60 + 70 * (a + b) + 0.5)
+end
+function Config.sizeName(size)
+	if size >= 250 then
+		return "거대", rgb(255, 82, 100)
+	elseif size >= 200 then
+		return "초대형", rgb(255, 120, 230)
+	elseif size >= 150 then
+		return "대형", rgb(255, 190, 48)
+	elseif size >= 90 then
+		return "보통", rgb(214, 220, 230)
+	end
+	return "꼬마", rgb(150, 200, 255)
+end
+-- 가진 동물 목록을 글자로 바꿔 저장한다: "고유번호,동물,크기,울타리(1/0);..."
+function Config.readZoo(words)
+	local list = {}
+	for key, id, size, placed in (words or ""):gmatch("(%d+),(%d+),(%d+),(%d)") do
+		id = tonumber(id)
+		if Config.Animals[id] then
+			table.insert(list, { key = tonumber(key), id = id, size = tonumber(size), placed = placed == "1" })
+		end
+	end
+	return list
+end
+function Config.writeZoo(list)
+	local words = {}
+	for i, one in list do
+		words[i] = `{one.key},{one.id},{one.size},{one.placed and 1 or 0}`
+	end
+	return table.concat(words, ";")
 end
 Config.PenStart = 1 -- 울타리에 처음 넣을 수 있는 수
 Config.PenCosts = { 100000, 500000, 2000000, 6000000, 15000000 } -- 한 칸씩 늘리는 값(최대 6마리)
@@ -476,6 +588,7 @@ end
 Config.StealProducts = {
 	{ id = 0, robux = 9 }, { id = 0, robux = 19 }, { id = 0, robux = 39 },
 	{ id = 0, robux = 79 }, { id = 0, robux = 199 }, { id = 0, robux = 499 },
+	{ id = 0, robux = 899 }, { id = 0, robux = 1499 }, { id = 0, robux = 2499 }, { id = 0, robux = 3999 },
 }
 
 function Config.maxLevel(kind)
@@ -500,14 +613,14 @@ function Config.xpNeeded(level)
 end
 
 -- 한 번 휘두를 때 깎이는 반지름과 세기(1이면 통째로 사라짐). level은 Config.totalPower
-Config.DigGrowth = 1.0667 -- 힘 1마다 넓어지는 배수
 Config.BaseDig = 6.8 -- 힘이 need와 같을 때의 반지름
-Config.DigSoft = 8 -- need보다 이만큼 세지면 그 뒤로는 힘 1마다 0.25씩 넓어진다
+Config.DigWide = 0.55 -- 힘이 need의 몇 배인지에 따라 넓어지는 정도
+Config.DigHard = 4.5 -- 힘이 모자랄 때 약해지는 정도. 절반이면 스무 번쯤 쳐야 한다
+Config.MinStrength = 0.025
 Config.MinDig, Config.MaxDig = 5, 28
 function Config.dig(level, layer)
-	local over = level - Config.Layers[layer].need
-	local radius = Config.BaseDig * Config.DigGrowth ^ math.min(over, Config.DigSoft) + math.max(0, over - Config.DigSoft) * 0.25
-	return math.clamp(radius, Config.MinDig, Config.MaxDig), math.min(1, 1.24 ^ over)
+	local ratio = level / Config.Layers[layer].need
+	return math.clamp(Config.BaseDig * ratio ^ Config.DigWide, Config.MinDig, Config.MaxDig), math.clamp(ratio ^ Config.DigHard, Config.MinStrength, 1)
 end
 
 function Config.walkSpeed(level)
@@ -540,6 +653,34 @@ function Config.format(n)
 			return string.format("%.1f%s", math.floor(n / unit[1] * 10) / 10, unit[2])
 		end
 	end
+end
+
+---------------------------------------------------------------- 도감 보너스: 모은 종류 수가 기준에 닿으면 항상 켜지는 효과
+-- owned: 가진 수가 적힌 속성의 머리글자, key: 보너스가 적히는 속성, steps: { 모은 종류 수, 보너스 합계 }
+Config.Books = {
+	Miner = { title = "광부 도감", icon = "👷", effect = "광부 벌이", owned = "M", key = "BookMiner", percent = true, total = #Config.Miners,
+		steps = { { 5, 0.05 }, { 10, 0.1 }, { 20, 0.2 }, { 30, 0.35 }, { 40, 0.55 }, { 50, 1 } } },
+	Pick = { title = "곡괭이 도감", icon = "⛏️", effect = "힘", owned = "Pick", key = "BookPower", total = #Config.Pickaxes,
+		steps = { { 6, 1 }, { 12, 2 }, { 24, 4 }, { 36, 7 }, { 48, 11 }, { 60, 18 } } },
+	Animal = { title = "동물 도감", icon = "🦖", effect = "동물 효과", owned = "A", key = "BookAnimal", percent = true, total = #Config.Animals,
+		steps = { { 5, 0.05 }, { 10, 0.1 }, { 20, 0.18 }, { 30, 0.28 }, { 40, 0.4 }, { 50, 0.6 } } },
+}
+-- 모은 종류 수, 지금 보너스, 지금까지 넘은 단계 수
+function Config.bookState(get, name)
+	local book, count, bonus, reached = Config.Books[name], 0, 0, 0
+	for id = 1, book.total do
+		count += (get(book.owned .. id) or 0) > 0 and 1 or 0
+	end
+	for i, step in book.steps do
+		if count >= step[1] then
+			bonus, reached = step[2], i
+		end
+	end
+	return count, bonus, reached
+end
+function Config.bookText(name, bonus)
+	local book = Config.Books[name]
+	return `{book.effect} +{book.percent and math.floor(bonus * 100 + 0.5) .. "%" or bonus}`
 end
 
 return Config

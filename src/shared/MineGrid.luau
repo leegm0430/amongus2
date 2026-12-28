@@ -71,6 +71,25 @@ function Grid.read(cells, v)
 	return buffer.readu8(cells, (k * NY + j) * NX + i) / 255
 end
 
+-- 그 자리나 바로 둘레(두 칸 안)의 흙이 파였는지. 처음부터 비어 있던 칸은 치지 않는다.
+-- 서버가 곡괭이질 한두 번을 놓쳐도 떨어진 광물은 주울 수 있게 둘레까지 본다
+function Grid.opened(cells, layer, v)
+	local full = shape(layer == Map.Layers).full
+	local i, k = (v.X - Grid.X0) // 4, v.Z // 4
+	local j = (v.Y - v.Z * Map.Drop / Map.Length + Map.Drop + 4) // 4
+	for c = math.max(0, k - 2), math.min(NZ - 1, k + 2) do
+		for b = math.max(0, j - 2), math.min(NY - 1, j + 2) do
+			for a = math.max(0, i - 2), math.min(NX - 1, i + 2) do
+				local at = (c * NY + b) * NX + a
+				if buffer.readu8(full, at) - buffer.readu8(cells, at) > 100 then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
 -- aim을 중심으로 깎는다. 깎인 양과, 다시 그려야 할 칸의 범위를 돌려준다
 function Grid.dig(cells, layer, aim, power)
 	local radius, strength = Config.dig(power, layer)

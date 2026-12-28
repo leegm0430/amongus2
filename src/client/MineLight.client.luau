@@ -55,6 +55,10 @@ shade.Parent = cover
 cover.Parent = player:WaitForChild("PlayerGui")
 local coverTime = 0
 
+-- 대장간 동굴은 어둡고 불그스름하게 해서 불빛이 돋보이게 한다
+local FORGE = Color3.fromRGB(122, 94, 82)
+local hot = 0
+
 local amount, lantern, deep = 0, 0, 0
 local lastPosition
 -- 랜턴이 자기 몸 그림자를 크게 드리우지 않게, 광산 안에서는 내 캐릭터의 그림자를 끈다
@@ -75,7 +79,7 @@ end)
 RunService.PreRender:Connect(function(dt)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local target, lit, under = 0, 0, 0
+	local target, lit, under, warm = 0, 0, 0, 0
 	local jumped = false
 	if root then
 		local p = root.Position
@@ -85,7 +89,10 @@ RunService.PreRender:Connect(function(dt)
 			coverTime = HOLD + OPEN
 		end
 		lastPosition = p
-		if p.Z < 4 and p.Y < 26 and math.abs(p.X) < 106 then
+		if p.X < -26 and p.X > -190 and p.Y > -4 and p.Y < 70 then
+			warm = math.clamp((-10 - p.Z) / 24, 0, 1)
+		end
+		if p.Z < 4 and p.Y < 26 and (p.Z > -60 or p.Y < -4) and math.abs(p.X) < (p.Z > -60 and 22 or 106) then -- 입구 양옆은 마을라 어두워지지 않는다
 			-- 랜턴은 동굴 입구를 지날 때부터 켜져서 갑자기 어두워지지 않는다
 			lit = math.clamp((4 - p.Z) / 14, 0, 1)
 			local a = math.clamp((-p.Z - DARK_FROM) / (DARK_TO - DARK_FROM), 0, 1)
@@ -100,7 +107,8 @@ RunService.PreRender:Connect(function(dt)
 	amount += (target - amount) * (jumped and 1 or 1 - math.exp(-2.5 * dt))
 	lantern += (lit - lantern) * (jumped and 1 or 1 - math.exp(-5 * dt))
 	deep += (under - deep) * (jumped and 1 or 1 - math.exp(-3 * dt))
-	local ambient = OUTSIDE:Lerp(INSIDE, amount)
+	hot += (warm - hot) * (jumped and 1 or 1 - math.exp(-2.5 * dt))
+	local ambient = OUTSIDE:Lerp(INSIDE, amount):Lerp(FORGE, hot)
 	Lighting.Ambient = ambient
 	Lighting.OutdoorAmbient = SKY:Lerp(ambient, deep)
 	Lighting.Brightness = SUN * (1 - deep)

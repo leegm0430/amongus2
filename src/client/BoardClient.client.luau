@@ -35,7 +35,7 @@ local function text(parent, position, size, textSize, color, align)
 	return l
 end
 
-local function makeBoard(model, title)
+local function makeBoard(model, title, pixels)
 	local face = model:WaitForChild("Face")
 	-- 다른 사람에게 보이는 제목은 내 화면에서는 숨긴다
 	local other = face:WaitForChild("Title")
@@ -50,7 +50,7 @@ local function makeBoard(model, title)
 	gui.Adornee = face
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 50
+	gui.PixelsPerStud = pixels or 50 -- 작을수록 글씨가 크게 보인다
 	gui.LightInfluence = 0.2
 	gui.MaxDistance = 90
 	gui.ResetOnSpawn = false
@@ -150,18 +150,22 @@ local slotRow, speedRow = upgradeRow(hireGui, hireFace, 1, "Slots"), upgradeRow(
 local bagRow = makeRow(hireGui, hireFace, 62 + 2 * 127, 118, function()
 	ReplicatedStorage.OpenMinerMenu:Fire("Bag")
 end)
-local luckGui, luckFace = makeBoard(plot:WaitForChild("LuckBoard"), "🍀 뽑기 강화")
+local luckGui, luckFace = makeBoard(plot:WaitForChild("LuckBoard"), "🍀 뽑기 강화", 40)
 local luckRow, rollsRow = upgradeRow(luckGui, luckFace, 1, "Luck"), upgradeRow(luckGui, luckFace, 2, "Rolls")
 local luckTop, luckUnder = infoRow(luckGui, 62 + 2 * 127)
 
 ---------------------------------------------------------------- 뽑기
-local rollGui, rollFace = makeBoard(plot:WaitForChild("RollBoard"), "🎲 뽑기 확률")
+local rollGui, rollFace = makeBoard(plot:WaitForChild("RollBoard"), "🎲 뽑기 확률", 42)
 local cells = {}
+local cellHigh = math.floor((rollFace.Size.Y * 42 - 66) / 5) - 8
+local ranges = {}
 for grade, info in Config.Grades do
+	local first, gone = Config.gradeRange(grade)
+	ranges[grade] = { first = first, gone = gone }
 	local left, line = (grade - 1) % 2, math.floor((grade - 1) / 2)
 	local cell = Instance.new("Frame")
-	cell.Position = UDim2.new(left * 0.5, left == 0 and 14 or 5, 0, 62 + line * 126)
-	cell.Size = UDim2.new(0.5, -19, 0, 117)
+	cell.Position = UDim2.new(left * 0.5, left == 0 and 14 or 5, 0, 60 + line * (cellHigh + 8))
+	cell.Size = UDim2.new(0.5, -19, 0, cellHigh)
 	cell.BackgroundColor3 = rgb(40, 28, 20)
 	cell.BackgroundTransparency = 0.2
 	cell.BorderSizePixel = 0
@@ -172,11 +176,11 @@ for grade, info in Config.Grades do
 	bar.BackgroundColor3, bar.BorderSizePixel = info.color, 0
 	bar.Parent = cell
 	corner(bar, 4)
-	text(cell, UDim2.fromOffset(30, 14), UDim2.new(1, -38, 0, 46), 42, info.color).Text = info.name
+	text(cell, UDim2.fromOffset(30, cellHigh * 0.08), UDim2.new(1, -38, 0, cellHigh * 0.5), 38, info.color).Text = info.name
 	cells[grade] = {
-		chance = text(cell, UDim2.fromOffset(30, 14), UDim2.new(1, -46, 0, 46), 40, WHITE, Enum.TextXAlignment.Right),
+		chance = text(cell, UDim2.fromOffset(30, cellHigh * 0.08), UDim2.new(1, -46, 0, cellHigh * 0.5), 38, WHITE, Enum.TextXAlignment.Right),
 		frame = cell,
-		under = text(cell, UDim2.fromOffset(30, 66), UDim2.new(1, -38, 0, 36), 28, WHITE),
+		under = text(cell, UDim2.fromOffset(30, cellHigh * 0.56), UDim2.new(1, -38, 0, cellHigh * 0.36), 25, WHITE),
 	}
 end
 -- 뽑기 버튼은 광차 밑 판에 있다
@@ -295,7 +299,7 @@ function refresh()
 	end
 
 	local pick = Config.Pickaxes[math.max(1, get("Pickaxe"))]
-	show(pickRow, `⛏️ [{Config.PickGrades[pick.grade].name}] {pick.name}`, `힘 +{pick.power} · 속도 {math.floor(pick.speed * 100 + 0.5)}%`, nil, "곡괭이 보기")
+	show(pickRow, `⛏️ [{Config.PickGrades[pick.grade].name}] {pick.name}`, `힘 x{pick.power} · 속도 {math.floor(pick.speed * 100 + 0.5)}%`, nil, "곡괭이 보기")
 	pickRow.button.BackgroundColor3 = rgb(196, 120, 44)
 	pickRow.button.TextSize = 28
 	pickRow.name.TextSize = 30
@@ -309,7 +313,7 @@ function refresh()
 		return math.floor(value * 100 + 0.5) .. "%"
 	end
 	local function chance(value)
-		return (string.format("%.2f", value):gsub("%.?0+$", "")) .. "%"
+		return (string.format(value < 0.1 and "%.3f" or "%.2f", value):gsub("%.?0+$", "")) .. "%"
 	end
 	local have = Config.minerSlots(slots)
 	show(slotRow, `광부 자리  {have}명`, slotCost and `{have}명 → {have + 1}명` or "가장 많이 늘렸어요", slotCost)
@@ -327,7 +331,7 @@ function refresh()
 			income += Config.minerPay(layer, get("Slot" .. slot), get("Gear" .. slot))
 		end
 	end
-	show(bagRow, `일하는 광부  {working}/{have}명`, working > 0 and `한 바퀴에 {Config.format(income)}원어치` or "뽑기에서 광부를 영입하세요 👈", nil, "🎒 가방 열기")
+	show(bagRow, `일하는 광부  {working}/{have}명`, working > 0 and `한 바퀴에 💰 +{Config.format(income * (1 + get("BuffMoney")) * (1 + get("BookMiner")))}` or "뽑기에서 광부를 영입하세요 👈", nil, "🎒 가방 열기")
 	bagRow.button.BackgroundColor3 = rgb(64, 124, 206)
 	bagRow.button.TextSize = 28
 
@@ -335,7 +339,7 @@ function refresh()
 	local luckCost, rollsCost = Config.minerCost("Luck", luck), Config.minerCost("Rolls", rolls)
 	-- 지금 오르고 있는 가장 높은 등급을 보여 준다
 	local chances, after = Config.gradeChances(luck), luckCost and Config.gradeChances(luck + 1)
-	local change = `신화 {chance(chances[6])}`
+	local change = `{Config.Grades[#chances].name} {chance(chances[#chances])}`
 	for grade = #chances, 2, -1 do
 		if after and after[grade] > chances[grade] then
 			change = `{Config.Grades[grade].name} {chance(chances[grade])} → {chance(after[grade])}`
@@ -344,19 +348,26 @@ function refresh()
 	end
 	show(luckRow, `행운  Lv.{luck}`, change, luckCost)
 	show(rollsRow, `한 번에 뽑기  {Config.RollCounts[rolls]}명`, rollsCost and `{Config.RollCounts[rolls]}명 → {Config.RollCounts[rolls + 1]}명` or "가장 많이 늘렸어요", rollsCost)
-	luckTop.Text = "모든 등급이 나와요!"
-	for grade = 2, #chances do
-		if chances[grade] <= 0 then
-			local info = Config.Grades[grade]
-			luckTop.Text = `행운 Lv.{info.start + 1}부터 <font color="#{info.color:ToHex()}">{info.name}</font> 등장`
-			break
+	-- 다음에 새로 나오는 등급과, 다음에 사라지는 등급
+	local soon, away
+	for grade, range in ranges do
+		if range.first > luck and not soon then
+			soon = grade
+		end
+		if range.gone and range.gone > luck and not away then
+			away = grade
 		end
 	end
+	local function tint(grade)
+		return `<font color="#{Config.Grades[grade].color:ToHex()}">{Config.Grades[grade].name}</font>`
+	end
+	luckTop.TextSize = 28
+	luckTop.Text = (soon and `Lv.{ranges[soon].first} {tint(soon)} 등장` or "모든 등급 등장!") .. (away and `  ·  Lv.{ranges[away].gone} {tint(away)} 안 나옴` or "")
 	luckUnder.Text = `📖 도감 {kinds}/{#Config.Miners}  ·  가진 광부 {total}명`
 	for grade, cell in cells do
 		local open = chances[grade] > 0
 		cell.chance.Text = chance(chances[grade])
-		cell.under.Text = open and `💰 {Config.format(Config.Miners[grade * 5 - 4].price)}부터` or `행운 Lv.{Config.Grades[grade].start + 1}부터`
+		cell.under.Text = open and `💰 {Config.format(Config.Miners[grade * 5 - 4].price)}부터` or luck < ranges[grade].first and `행운 Lv.{ranges[grade].first}부터` or "이제 안 나와요"
 		cell.under.TextColor3 = open and WHITE or rgb(170, 158, 146)
 		cell.frame.BackgroundTransparency = open and 0.2 or 0.65
 	end

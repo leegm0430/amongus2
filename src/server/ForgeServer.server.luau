@@ -7,8 +7,10 @@ local OreStore = require(script.Parent:WaitForChild("OreStore"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local remote = remotes:WaitForChild("Forge")
 local plots = workspace:WaitForChild("Plots")
-local forge = workspace:WaitForChild("Forge")
-local FORGE_RANGE = 34
+local street = workspace:WaitForChild("ShopStreet")
+local smithSpot = street:WaitForChild("Blacksmith"):WaitForChild("Spot").Position
+local marketSpot = street:WaitForChild("Market"):WaitForChild("Spot").Position
+local SHOP_RANGE = 26
 
 local random = Random.new()
 local nextForge = {}
@@ -50,8 +52,8 @@ function actions.Smelt(player, ores)
 		list[i] = id
 		need[id] = (need[id] or 0) + 1
 	end
-	if not near(player, forge:GetPivot().Position, FORGE_RANGE) then
-		notice(player, "마을 가운데 재련소 앞에서 재련할 수 있어요", "Bad")
+	if not near(player, smithSpot, SHOP_RANGE) then
+		notice(player, "대장간 가운데의 모루 앞에서 재련할 수 있어요", "Bad")
 		return
 	end
 	for id, count in need do
@@ -129,18 +131,29 @@ function actions.Auto(player)
 		return x > y or x == y and a < b
 	end)
 	player:SetAttribute("Pickaxe", picks[1] or 1)
+	-- 나머지는 광부에게 주었을 때 벌이가 많이 오르는 순서로
+	table.remove(picks, 1)
+	table.sort(picks, function(a, b)
+		return Config.gearScore(a) > Config.gearScore(b)
+	end)
 	for i, slot in crew do
-		player:SetAttribute("Gear" .. slot, picks[i + 1] or 0)
+		player:SetAttribute("Gear" .. slot, picks[i] or 0)
 	end
 	notice(player, "좋은 곡괭이부터 나눠 줬어요", "Good")
 end
 
 function actions.Deposit(player)
 	local plot = plots:FindFirstChild(player:GetAttribute("Plot"))
-	if near(player, forge:GetPivot().Position, FORGE_RANGE) or plot and near(player, plot.Depot.Base.Position, 26) then
+	if near(player, smithSpot, SHOP_RANGE) or near(player, marketSpot, SHOP_RANGE) or plot and near(player, plot.Depot.Base.Position, 26) then
 		OreStore.deposit(player)
 	else
-		notice(player, "보관함, 재련소, 층마다 있는 판매대 앞에서 넣을 수 있어요", "Bad")
+		notice(player, "보관함, 대장간, 마을, 층마다 있는 판매대 앞에서 넣을 수 있어요", "Bad")
+	end
+end
+-- 광물 상회에서 가방째 팔기
+function actions.SellBag(player)
+	if near(player, marketSpot, SHOP_RANGE) then
+		OreStore.sellBag(player)
 	end
 end
 function actions.Sell(player, id, amount)
