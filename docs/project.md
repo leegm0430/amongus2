@@ -1,7 +1,7 @@
 # 광산 타이쿤 (로블록스) 프로젝트 정리
 
-- 정리한 날: 2026-12-29
-- 기준: Studio "광산" (placeId 85771308554536) 저장 버전 112
+- 정리한 날: 2026-12-31
+- 기준: Studio "광산" (placeId 85771308554536) 저장 버전 124
 - 상태: 아직 공개(Publish)하지 않음
 - 이 문서의 수치는 `src/shared/MineConfig.luau`에서 뽑았다. 다르면 코드가 맞다
 
@@ -194,14 +194,37 @@
 2. Workspace의 `Plots`, `World`, `Mine`, `Forge`를 빼고, `maps`의 `Plots`, `World`, `Mine`, `ShopStreet`를 넣는다
 3. 지형을 지우고 `Terrain.rbxm`을 붙인다: `workspace.Terrain:PasteRegion(지형, workspace.Terrain.MaxExtents.Min, true)`
 4. ReplicatedStorage의 `Remotes`, `MineContext`, `OpenMinerMenu`, `OpenPickaxeShop`을 빼고 `ReplicatedStorage.rbxm`의 것으로 바꾼다 (`OpenLab`이 새로 생겼다)
-5. Rojo를 연결한다
+5. `Lighting.rbxm`의 것들로 Lighting 안을 바꾸고, `Materials.rbxm`의 것들을 MaterialService 안에 넣는다
+6. Studio 명령줄에 아래를 붙여 넣는다. 질감, 지형 색, 햇빛은 파일에 담기지 않아서 이 단계가 필요하다
+
+```lua
+local E, C, L, M = Enum.Material, Color3.fromRGB, game.Lighting, game.MaterialService
+for material, look in { [E.Grass] = { "WildGrass", C(176, 182, 136) }, [E.Limestone] = { "CliffStone", C(228, 220, 206) }, [E.Snow] = { "PackedSnow", C(250, 250, 252) } } do
+	M:SetBaseMaterialOverride(material, look[1])
+	workspace.Terrain:SetMaterialColor(material, look[2])
+end
+L.GeographicLatitude, L.ClockTime, L.Brightness, L.ShadowSoftness = 60, 15.4, 3.1, 0.3
+L.Ambient, L.OutdoorAmbient, L.ColorShift_Top = C(158, 152, 150), C(158, 152, 144), C(26, 16, 4)
+```
+
+7. Rojo를 연결한다
 
 알아 둘 점:
 
 - `src`는 Studio의 스크립트 30개에, 저장소에 있던 `TestServer`와 `TestClient`를 그대로 남긴 것이다. 새 버전에서 테스트 창을 켜 보지는 않았다
 - `maps/Forge.rbxm`은 이제 쓰지 않는다. 대장간은 `ShopStreet` 안에 있다. 파일은 지우지 않고 남겨 두었다
-- 조명 값은 전과 같고 `LightingStyle`만 Realistic이다 (전 문서에는 Soft)
+- 조명은 `LightingStyle`이 Realistic이어야 한다
+- 새 모델과 질감은 김연호 계정에 올린 에셋이다. mine에서 하얗거나 안 보이면 그 에셋을 mine에서 쓰도록 허용해야 한다
 - `Mine.rbxl`은 이번에 갱신하지 않았다
+
+### v112 다음에 바뀐 것
+
+- `src`는 그대로이고 맵만 바뀌었다
+- 바깥, 마을, 대장간의 질감을 모두 새로 만들었다 (`Materials.rbxm`). 광산 안쪽 층은 아직 전 모습이다
+- 돌길과 마을, 대장간 바닥의 돌을 입체로 만들었다
+- 대장간 입구와 안쪽을 새 모델로 바꿨다: 용 머리 용광로, 모루, 망치, 화로, 도가니, 풀무, 광차, 뼈 기둥
+- 연구소를 나무와 황동으로 바꿨다
+- 햇빛 방향을 산 정면으로 바꿨다
 
 ### v79 다음에 바뀐 것
 
