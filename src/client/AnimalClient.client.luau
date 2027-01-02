@@ -141,6 +141,7 @@ local function watchStand(i)
 					one.model.PrimaryPart.Color = Config.Layers[layer].color
 				end
 				one.model:ScaleTo(2.7)
+				one.model:PivotTo(center) -- 멀리 있으면 매 프레임 위치를 잡지 않으니, 만들 때 바로 제자리에 둔다
 				one.model.Parent = world
 			end
 		end
